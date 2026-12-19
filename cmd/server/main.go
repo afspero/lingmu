@@ -26,6 +26,7 @@ func main() {
 	kafkaTopic := flag.String("kafka-topic", mq.DefaultTopic, "Kafka Topic")
 	mysqlDSN := flag.String("mysql", repo.DefaultMySQLDSN, "MySQL DSN（缓存未命中回源，置空关闭）")
 	sensitiveWords := flag.String("sensitive-words", strings.Join(guard.DefaultSensitiveWords(), ","), "敏感词列表（逗号分隔，置空关闭过滤）")
+	muteCheck := flag.Bool("mute-check", true, "是否开启 Redis O(1) 临时禁言检查")
 	batchWindow := flag.Duration("batch-window", ws.DefaultBatchWindow, "弹幕批量聚合窗口（如 100ms，0 关闭聚合）")
 	batchSize := flag.Int("batch-size", ws.DefaultMaxBatchSize, "单帧最大聚合弹幕条数")
 	flag.Parse()
@@ -44,6 +45,9 @@ func main() {
 	hub.SetBatchConfig(*batchWindow, *batchSize)
 	store := cache.NewHistoryStore(rdb, 100)
 	hub.SetHistorySaver(store)
+	if *muteCheck {
+		hub.SetMuteChecker(guard.NewMuteStore(rdb))
+	}
 	hub.SetRateLimiter(guard.NewRateLimiter(rdb, 5, 3*time.Second))
 	if words := guard.ParseSensitiveWords(*sensitiveWords); len(words) > 0 {
 		hub.SetContentFilter(guard.NewSensitiveFilter(words))

@@ -37,6 +37,7 @@ type Client struct {
 	//   - 关闭权：唯一收口在 Room.Run() 的 unregister 分支，杜绝 send on closed channel panic
 	send           chan *Frame
 	HistorySaver   HistorySaver
+	MuteChecker    MuteChecker
 	RateLimiter    RateLimiter
 	ContentFilter  ContentFilter
 	MessageBus     MessageBus
@@ -170,6 +171,23 @@ func (c *Client) handleMessage(rawMsg []byte) {
 		return
 	}
 
+	// 临时禁言检查（限流之前 O(1) 拦截；Redis 异常时 Fail-Open 放行，命中仅单播提示发送者）
+	if c.MuteChecker != nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
+		muted, reason, err := c.MuteChecker.IsMuted(ctx, c.RoomID, c.UserID)
+		cancel()
+		if err != nil {
+			log.Printf("room %d user %d mute check error (fail-open): %v", c.RoomID, c.UserID, err)
+		} else if muted {
+			notice := "您已被 AI 房管临时禁言"
+			if reason = strings.TrimSpace(reason); reason != "" {
+				notice += "：" + reason
+			}
+			c.sendNotice(notice)
+			return
+		}
+	}
+
 	// 发言限流检查（Redis 异常时放行降级；超频仅提示发送者本人，不存历史、不广播全房）
 	if c.RateLimiter != nil {
 		ctx, cancel := context.WithTimeout(context.Background(), 500*time.Millisecond)
@@ -188,11 +206,12 @@ func (c *Client) handleMessage(rawMsg []byte) {
 		msg.Content, _ = c.ContentFilter.Filter(msg.Content)
 	}
 
-	// 强制覆盖 MsgID / RoomID / UserID 防伪造，并由服务端统一打权威时间戳
+	// 强制覆盖 MsgID / RoomID / UserID / MsgType 防伪造，并由服务端统一打权威时间戳
 	// 使用时间有序的 UUID v7 作为全链路幂等键（防 Kafka 重试/崩溃重放导致 MySQL 重复入库）
 	msg.MsgID = generateMsgID()
 	msg.RoomID = c.RoomID
 	msg.UserID = c.UserID
+	msg.MsgType = MsgTypeDanmaku
 	msg.CreatedAt = time.Now().UnixMilli()
 
 	payload, err := json.Marshal(msg)
@@ -238,6 +257,7 @@ func (c *Client) sendNotice(text string) {
 	payload, err := json.Marshal(Message{
 		RoomID:    c.RoomID,
 		UserID:    0,
+		MsgType:   MsgTypeSystem,
 		Content:   text,
 		Color:     "#f59e0b",
 		CreatedAt: time.Now().UnixMilli(),

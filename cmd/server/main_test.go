@@ -814,3 +814,116 @@ func TestBatchBroadcastMergesBurstEndToEnd(t *testing.T) {
 	}
 	t.Logf("merged %d burst messages into %d WebSocket frame(s)", total, frames)
 }
+
+type muteKey struct {
+	roomID int64
+	userID int64
+}
+
+type memoryMuteChecker struct {
+	mu    sync.RWMutex
+	muted map[muteKey]string
+	err   error
+}
+
+func newMemoryMuteChecker() *memoryMuteChecker {
+	return &memoryMuteChecker{muted: make(map[muteKey]string)}
+}
+
+func (m *memoryMuteChecker) SetMuted(roomID, userID int64, reason string) {
+	m.mu.Lock()
+	m.muted[muteKey{roomID: roomID, userID: userID}] = reason
+	m.mu.Unlock()
+}
+
+func (m *memoryMuteChecker) SetError(err error) {
+	m.mu.Lock()
+	m.err = err
+	m.mu.Unlock()
+}
+
+func (m *memoryMuteChecker) IsMuted(_ context.Context, roomID, userID int64) (bool, string, error) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+	if m.err != nil {
+		return false, "", m.err
+	}
+	reason, ok := m.muted[muteKey{roomID: roomID, userID: userID}]
+	return ok, reason, nil
+}
+
+func TestMuteCheckerBlocksMutedUserWithoutPollutionAndFailOpen(t *testing.T) {
+	hub := ws.NewHub()
+	store := newMemoryHistoryStore(10)
+	pub := &memoryEventPublisher{}
+	muter := newMemoryMuteChecker()
+	muter.SetMuted(9701, 971, "疑似拆字引流广告")
+
+	hub.SetHistorySaver(store)
+	hub.SetEventPublisher(pub)
+	hub.SetMuteChecker(muter)
+
+	srv := httptest.NewServer(api.NewRouter(hub, store))
+	defer srv.Close()
+
+	connMuted := dialWS(t, srv.URL, 9701, 971)
+	defer connMuted.Close()
+	connViewer := dialWS(t, srv.URL, 9701, 972)
+	defer connViewer.Close()
+	waitUntil(t, 2*time.Second, func() bool { return hub.OnlineCount(9701) == 2 }, "2 clients in room 9701")
+
+	// 1. 被禁言用户发弹幕：仅本人收到单播 system 禁言提示，同房观众、历史缓存、Kafka 均零污染
+	if err := connMuted.WriteMessage(websocket.TextMessage, []byte(`{"content":"加v领福利","color":"#ffffff"}`)); err != nil {
+		t.Fatalf("write failed: %v", err)
+	}
+	_ = connMuted.SetReadDeadline(time.Now().Add(2 * time.Second))
+	_, rawNotice, err := connMuted.ReadMessage()
+	if err != nil {
+		t.Fatalf("muted client expected unicast notice, got err: %v", err)
+	}
+	var notice ws.Message
+	if err := json.Unmarshal(rawNotice, &notice); err != nil {
+		t.Fatalf("unmarshal notice failed: %v", err)
+	}
+	if notice.UserID != 0 || notice.MsgType != ws.MsgTypeSystem || !strings.Contains(notice.Content, "疑似拆字引流广告") {
+		t.Fatalf("unexpected mute notice: %+v", notice)
+	}
+
+	if hist, _ := store.Recent(context.Background(), 9701, 10); len(hist) != 0 {
+		t.Fatalf("expected 0 history records for muted message, got %d", len(hist))
+	}
+	if events := pub.Snapshot(); len(events) != 0 {
+		t.Fatalf("expected 0 kafka events for muted message, got %d", len(events))
+	}
+
+	// 2. Redis 异常时 Fail-Open 放行，且客户端伪造的 msg_type="ai" 必须被强制清空为普通弹幕；
+	//    同时校验 connViewer 收到的第一条消息就是本次放行弹幕（证明前面被禁言的消息从未下发给同房观众）
+	muter.SetError(fmt.Errorf("redis connection refused"))
+	if err := connMuted.WriteMessage(websocket.TextMessage, []byte(`{"msg_type":"ai","content":"正常弹幕测试","color":"#ffffff"}`)); err != nil {
+		t.Fatalf("write fail-open msg failed: %v", err)
+	}
+	for name, conn := range map[string]*websocket.Conn{"sender": connMuted, "viewer": connViewer} {
+		_ = conn.SetReadDeadline(time.Now().Add(2 * time.Second))
+		_, data, err := conn.ReadMessage()
+		if err != nil {
+			t.Fatalf("%s read fail-open broadcast failed: %v", name, err)
+		}
+		var got ws.Message
+		if err := json.Unmarshal(data, &got); err != nil {
+			t.Fatalf("%s unmarshal failed: %v", name, err)
+		}
+		if got.Content != "正常弹幕测试" || got.MsgType != ws.MsgTypeDanmaku || got.UserID != 971 {
+			t.Fatalf("%s expected sanitized danmaku, got %+v", name, got)
+		}
+	}
+	_ = connViewer.SetReadDeadline(time.Now().Add(150 * time.Millisecond))
+	if _, extra, err := connViewer.ReadMessage(); err == nil {
+		t.Fatalf("viewer unexpectedly received extra message: %s", extra)
+	}
+	if hist, _ := store.Recent(context.Background(), 9701, 10); len(hist) != 1 {
+		t.Fatalf("expected 1 history record after fail-open, got %d", len(hist))
+	}
+	if events := pub.Snapshot(); len(events) != 1 {
+		t.Fatalf("expected 1 kafka event after fail-open, got %d", len(events))
+	}
+}

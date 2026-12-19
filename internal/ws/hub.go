@@ -12,6 +12,7 @@ type Hub struct {
 	mu             sync.RWMutex    // 读写锁：高频查房间并发走 RLock，仅建房/删房时走 Lock
 	rooms          map[int64]*Room // 活跃房间表
 	HistorySaver   HistorySaver
+	MuteChecker    MuteChecker
 	RateLimiter    RateLimiter
 	ContentFilter  ContentFilter
 	MessageBus     MessageBus
@@ -23,6 +24,11 @@ type Hub struct {
 
 type HistorySaver interface {
 	Save(ctx context.Context, roomID int64, payload []byte) error
+}
+
+// MuteChecker 抽象房间级用户临时禁言查询（如 Redis O(1) GET），返回错误时由调用方 Fail-Open 放行
+type MuteChecker interface {
+	IsMuted(ctx context.Context, roomID, userID int64) (muted bool, reason string, err error)
 }
 
 type RateLimiter interface {
@@ -84,6 +90,7 @@ func (h *Hub) GetOrCreateRoom(roomID int64) *Room {
 // TryRegister 会返回 false，此处自动循环重试并创建/进入新房间，彻底避免向已退出房间注册导致的死锁
 func (h *Hub) Join(roomID int64, c *Client) *Room {
 	c.HistorySaver = h.GetHistorySaver()
+	c.MuteChecker = h.GetMuteChecker()
 	c.RateLimiter = h.GetRateLimiter()
 	c.ContentFilter = h.GetContentFilter()
 	c.MessageBus = h.GetMessageBus()
@@ -118,6 +125,18 @@ func (h *Hub) GetHistorySaver() (s HistorySaver) {
 	s = h.HistorySaver
 	h.mu.RUnlock()
 	return s
+}
+
+func (h *Hub) SetMuteChecker(m MuteChecker) {
+	h.mu.Lock()
+	h.MuteChecker = m
+	h.mu.Unlock()
+}
+
+func (h *Hub) GetMuteChecker() MuteChecker {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+	return h.MuteChecker
 }
 
 func (h *Hub) SetRateLimiter(l RateLimiter) {

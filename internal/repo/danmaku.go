@@ -126,3 +126,34 @@ func (r *DanmakuRepo) Recent(ctx context.Context, roomID int64, limit int64) ([]
 	}
 	return res, nil
 }
+
+// RecentByUser 查询指定房间内某用户在最近 within 时间窗口内的最近 limit 条弹幕（按时间正序返回），
+// 供异步风控 Agent 核验用户是否惯犯刷屏或存在上下文恶意引流（利用 idx_room_created 索引范围扫描）
+func (r *DanmakuRepo) RecentByUser(ctx context.Context, roomID, userID int64, within time.Duration, limit int) ([]DanmakuRecord, error) {
+	if within <= 0 {
+		within = 10 * time.Minute
+	}
+	if limit <= 0 {
+		limit = 15
+	}
+	if limit > 50 {
+		limit = 50
+	}
+
+	since := time.Now().Add(-within)
+	var rows []DanmakuRecord
+	err := r.db.WithContext(ctx).
+		Where("room_id = ? AND user_id = ? AND created_at >= ?", roomID, userID, since).
+		Order("created_at DESC, id DESC").
+		Limit(limit).
+		Find(&rows).Error
+	if err != nil {
+		return nil, err
+	}
+
+	// 反转为时间正序（旧 -> 新），便于 Agent 按发言顺序阅读上下文
+	for i, j := 0, len(rows)-1; i < j; i, j = i+1, j-1 {
+		rows[i], rows[j] = rows[j], rows[i]
+	}
+	return rows, nil
+}

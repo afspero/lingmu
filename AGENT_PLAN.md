@@ -150,22 +150,22 @@ lingmu/
 
 **目标**：打通主链路「禁言拦截」与冷链路「查证/审计」的数据底座，确保不引入性能回归。
 
-- [ ] **TODO 1（`internal/ws/message.go`）**：为 `Message` 增加 `MsgType string`（`json:"msg_type,omitempty"`）及常量 `MsgTypeDanmaku`、`MsgTypeSystem`、`MsgTypeAI`、`BotUserID = -1`；在 `Client.handleMessage` 中强制将客户端上行 `msg.MsgType` 置空防伪造。
-- [ ] **TODO 2（`internal/guard/mute.go`）**：实现 `MuteStore`（基于 `*redis.Client`）：
+- [x] **TODO 1（`internal/ws/message.go`）**：为 `Message` 增加 `MsgType string`（`json:"msg_type,omitempty"`）及常量 `MsgTypeDanmaku`、`MsgTypeSystem`、`MsgTypeAI`、`BotUserID = -1`；在 `Client.handleMessage` 中强制将客户端上行 `msg.MsgType` 置空防伪造。
+- [x] **TODO 2（`internal/guard/mute.go`）**：实现 `MuteStore`（基于 `*redis.Client`）：
   - `Mute(ctx, roomID, userID, ttl, reason) error`：执行 `SET danmaku:mute:{room_id}:{user_id} reason EX ttl`（`ttl` 钳制在 `60s~600s`）。
   - `IsMuted(ctx, roomID, userID) (muted bool, reason string, err error)`：`GET` 查询，`redis.Nil` 返回 `false, "", nil`。
-- [ ] **TODO 3（`internal/ws/hub.go` & `client.go` & `cmd/server/main.go`）**：
+- [x] **TODO 3（`internal/ws/hub.go` & `client.go` & `cmd/server/main.go`）**：
   - 在 `ws.Hub` 新增可选接口 `MuteChecker`（`IsMuted(ctx, roomID, userID) (bool, string, error)`）及 `SetMuteChecker` / `GetMuteChecker`，在 `Hub.Join` 注入 `Client`。
   - 在 `Client.handleMessage` 限流之前调用 `IsMuted`（500ms 超时）：Redis 报错记日志并 **Fail-Open 放行**；命中禁言则调 `c.sendNotice("您已被 AI 房管临时禁言：" + reason)` 并 `return`（不存历史、不发 Kafka、不广播）。
   - 在 `cmd/server/main.go` 装配 `guard.NewMuteStore(rdb)`（可配置开关）。
-- [ ] **TODO 4（`internal/repo/danmaku.go` & `audit.go`）**：
+- [x] **TODO 4（`internal/repo/danmaku.go` & `audit.go`）**：
   - `DanmakuRepo` 新增 `RecentByUser(ctx, roomID, userID, within time.Duration, limit int) ([]DanmakuRecord, error)`，供 Agent 判断是否惯犯刷屏。
   - 新建 `AuditRepo` 与 `AgentAuditLog` Model，支持 `AutoMigrate` 与 `Create(ctx, log)`。
 
 #### Day 15 验收标准
-- [ ] `internal/guard/mute_test.go`：覆盖正常禁言命中、TTL 自动过期解封、Redis 断开时返回 error 由上层 Fail-Open。
-- [ ] `cmd/server/main_test.go` 新增集成测试：被禁言用户发弹幕仅本人收到单播提示，同房其他观众、Redis 历史、Kafka 均零污染。
-- [ ] `go test -count=1 ./...` 全绿，提交 `git commit`。
+- [x] `internal/guard/mute_test.go`：覆盖正常禁言命中、TTL 自动过期解封、Redis 断开时返回 error 由上层 Fail-Open。
+- [x] `cmd/server/main_test.go` 新增集成测试：被禁言用户发弹幕仅本人收到单播提示，同房其他观众、Redis 历史、Kafka 均零污染。
+- [x] `go test -count=1 ./...` 全绿，提交 `git commit`。
 
 ---
 
