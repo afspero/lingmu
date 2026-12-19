@@ -10,8 +10,8 @@ import (
 	"testing"
 	"time"
 
-	"Live-Stream-Chat-System/internal/repo"
-	"Live-Stream-Chat-System/internal/ws"
+	"lingmu/internal/repo"
+	"lingmu/internal/ws"
 )
 
 // memoryPoller 供单元测试模拟 Kafka 分区流与手动 Offset 提交

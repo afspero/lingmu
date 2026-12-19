@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"time"
 
-	"Live-Stream-Chat-System/internal/ws"
+	"lingmu/internal/ws"
 
 	"gorm.io/gorm"
 	"gorm.io/gorm/clause"

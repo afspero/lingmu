@@ -12,9 +12,9 @@ import (
 	"testing"
 	"time"
 
-	"Live-Stream-Chat-System/internal/api"
-	"Live-Stream-Chat-System/internal/guard"
-	"Live-Stream-Chat-System/internal/ws"
+	"lingmu/internal/api"
+	"lingmu/internal/guard"
+	"lingmu/internal/ws"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"

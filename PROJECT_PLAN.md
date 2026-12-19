@@ -1,4 +1,4 @@
-# 项目一：Go 高并发直播弹幕系统（`Live-Stream-Chat-System`）实战手册
+# 项目一：Go 高并发直播弹幕系统（`lingmu`）实战手册
 
 > **目标周期**：第 1 ~ 2 周（2 周硬性封版）  
 > **核心定位**：证明你的 **Go 高并发实时后端基本功**（长连接、广播优化、并发安全、中间件削峰、性能调优）  
@@ -42,7 +42,7 @@ flowchart LR
 ## 三、推荐目录结构
 
 ```text
-Live-Stream-Chat-System/
+lingmu/
 ├── cmd/
 │   ├── server/main.go          # WebSocket 接入与广播服务入口
 │   ├── consumer/main.go        # Kafka 消费端，批量落盘 MySQL

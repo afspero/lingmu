@@ -8,7 +8,7 @@ import (
 	"net/http/pprof"
 	"strconv"
 
-	"Live-Stream-Chat-System/internal/ws"
+	"lingmu/internal/ws"
 
 	"github.com/gin-gonic/gin"
 	"github.com/gorilla/websocket"

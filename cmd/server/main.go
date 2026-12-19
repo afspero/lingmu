@@ -11,12 +11,12 @@ import (
 	"syscall"
 	"time"
 
-	"Live-Stream-Chat-System/internal/api"
-	"Live-Stream-Chat-System/internal/cache"
-	"Live-Stream-Chat-System/internal/guard"
-	"Live-Stream-Chat-System/internal/mq"
-	"Live-Stream-Chat-System/internal/repo"
-	"Live-Stream-Chat-System/internal/ws"
+	"lingmu/internal/api"
+	"lingmu/internal/cache"
+	"lingmu/internal/guard"
+	"lingmu/internal/mq"
+	"lingmu/internal/repo"
+	"lingmu/internal/ws"
 )
 
 func main() {

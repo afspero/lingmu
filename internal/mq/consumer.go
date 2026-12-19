@@ -8,8 +8,8 @@ import (
 	"log"
 	"time"
 
-	"Live-Stream-Chat-System/internal/repo"
-	"Live-Stream-Chat-System/internal/ws"
+	"lingmu/internal/repo"
+	"lingmu/internal/ws"
 
 	"github.com/twmb/franz-go/pkg/kgo"
 )

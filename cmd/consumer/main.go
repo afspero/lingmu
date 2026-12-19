@@ -8,8 +8,8 @@ import (
 	"syscall"
 	"time"
 
-	"Live-Stream-Chat-System/internal/mq"
-	"Live-Stream-Chat-System/internal/repo"
+	"lingmu/internal/mq"
+	"lingmu/internal/repo"
 )
 
 // main 独立 Kafka 消费端进程入口：解析参数、连 MySQL/Kafka、运行批量落库循环并支持优雅停机

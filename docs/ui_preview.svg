@@ -114,7 +114,7 @@
   <text x="406" y="220" text-anchor="middle" font-size="12" font-weight="700" fill="#b45309">⚡ 发言太快，请稍后再试</text>
 
   <!-- 舞台中央极淡水印 -->
-  <text x="406" y="396" text-anchor="middle" font-size="22" font-weight="700" letter-spacing="2" fill="#ffffff" fill-opacity="0.16">LIVE-STREAM-CHAT-SYSTEM</text>
+  <text x="406" y="396" text-anchor="middle" font-size="22" font-weight="700" letter-spacing="2" fill="#ffffff" fill-opacity="0.16">LINGMU</text>
   <text x="406" y="420" text-anchor="middle" font-size="11.5" fill="#ffffff" fill-opacity="0.22">发送弹幕体验毫秒级广播 · 切换房号体验隔离 · 双开端口体验跨节点同步</text>
 
   <!-- 多轨道彩色飘屏弹幕 -->

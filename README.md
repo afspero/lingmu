@@ -1,4 +1,4 @@
-# Live-Stream-Chat-System
+# lingmu
 
 > 基于 Go 的高并发实时直播弹幕后端系统 —— 聚焦长连接并发模型、慢客户端背压隔离、抗广播风暴、中间件削峰落盘与 `pprof` 性能调优。
 
@@ -39,16 +39,16 @@
 
 ### 1. 宏观 5 层架构全貌（L1 ~ L5 + 高并发调优全栈封版）
 
-![Live-Stream-Chat-System 宏观分层架构图](./docs/macro_architecture.svg)
+![lingmu 宏观分层架构图](./docs/macro_architecture.svg)
 
-> 🖱️ **宏观交互版**：[在线预览 `macro_architecture.html`](https://htmlpreview.github.io/?https://github.com/afspero/Live-Stream-Chat-System/blob/main/macro_architecture.html) · [查看源码](./macro_architecture.html)
+> 🖱️ **宏观交互版**：[在线预览 `macro_architecture.html`](https://htmlpreview.github.io/?https://github.com/afspero/lingmu/blob/main/macro_architecture.html) · [查看源码](./macro_architecture.html)
 
 ### 2. 微观流程架构（Day 1 ~ Day 14：WS 引擎 + AC 敏感词 + 批量/Pool + Redis + Kafka/MySQL + 压测）
 
-![Live-Stream-Chat-System 微观流程架构图](./docs/architecture_diagram.svg)
+![lingmu 微观流程架构图](./docs/architecture_diagram.svg)
 
 > 🖱️ **微观交互版（支持点击按钮高亮 6 条核心链路 & 点击模块查看源码职责）**：
-> [在线预览 `architecture_diagram.html`](https://htmlpreview.github.io/?https://github.com/afspero/Live-Stream-Chat-System/blob/main/architecture_diagram.html) · [查看源码](./architecture_diagram.html)（克隆仓库后直接用浏览器双击打开体验最佳）
+> [在线预览 `architecture_diagram.html`](https://htmlpreview.github.io/?https://github.com/afspero/lingmu/blob/main/architecture_diagram.html) · [查看源码](./architecture_diagram.html)（克隆仓库后直接用浏览器双击打开体验最佳）
 >
 > 🎬 **算法教学动画**：[AC 自动机三阶段交互动画 (`ac_automaton_animation.html`)](./ac_automaton_animation.html)（离线双击打开，可视化 Trie 构建、BFS `fail` 指针与 `maxLen` 后缀传播、$O(N)$ 扫描打码）
 
@@ -248,7 +248,7 @@ go test -v -count=3 ./...
 ## 项目目录结构
 
 ```text
-Live-Stream-Chat-System/
+lingmu/
 ├── cmd/
 │   ├── server/
 │   │   ├── main.go                    # 接入节点入口：依赖装配（Redis/Kafka/MySQL/AC/Batch）+ 优雅停机

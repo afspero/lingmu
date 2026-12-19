@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"Live-Stream-Chat-System/internal/ws"
+	"lingmu/internal/ws"
 )
 
 func TestRecordMessageRoundTrip(t *testing.T) {

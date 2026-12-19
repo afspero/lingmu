@@ -1,4 +1,4 @@
-module Live-Stream-Chat-System
+module lingmu
 
 go 1.27.3
 
