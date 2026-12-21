@@ -173,24 +173,24 @@ lingmu/
 
 **目标**：解决“直播间弹幕风暴直接喂 LLM 导致 OOM / 烧穿 Token / 卡死 Kafka”的核心并发难题。
 
-- [ ] **TODO 1（`internal/agent/aggregator.go`）**：实现 `RoomAggregator`：
+- [x] **TODO 1（`internal/agent/aggregator.go`）**：实现 `RoomAggregator`：
   - 为每个活跃 `room_id` 维护独立窗口（默认 **满 50 条或等待 15s** 刷出 1 个 `ModerationBatch`，空房间超过空闲阈值如 `60s` 自动清理 map 条目防内存泄漏）。
   - 实现**复读折叠压缩算法** `CompressBatch(msgs []ws.Message) []CompressedItem`：
     - 规范化文本（去首尾空白、小写折叠），统计相同内容的出现次数与代表 `user_id` 列表，例如 200 条 `"666"` 折叠为 `content="666", count=200, sample_users=[...]`。
     - 单批输出严格上限（如最多保留 40 条不同样本，优先保留长文本与疑似含数字/符号/引流特征的弹幕），记录原始条数 vs 压缩后条数用于统计压缩比。
   - 实现**零成本规则预筛**：纯表情/纯 `"666"`/总有效字符极短的批次直接跳过不调 LLM，计入 `skipped_by_rule` 指标。
-- [ ] **TODO 2（`internal/agent/dispatcher.go`）**：实现 `Dispatcher`：
+- [x] **TODO 2（`internal/agent/dispatcher.go`）**：实现 `Dispatcher`：
   - 维护有界任务通道（如容量 `128`）与固定 `N` 个 Worker 协程（如 `workerNum = 8`）+ 全局 LLM 并发信号量。
   - `Submit(batch ModerationBatch) bool` 采用 `select { case ch <- batch: return true; default: dropped.Add(1); return false }` **非阻塞背压丢弃**，绝不反压卡死 Kafka Consumer。
   - 内置原子指标统计：`batches_received`、`batches_compressed_msgs`、`batches_skipped`、`batches_dropped`、`tasks_succeeded`、`tasks_failed`、`tokens_prompt`、`tokens_completion`。
-- [ ] **TODO 3（`internal/agent/consumer.go`）**：基于 `franz-go` 封装独立消费组 `danmaku-agent-moderator`：
+- [x] **TODO 3（`internal/agent/consumer.go`）**：基于 `franz-go` 封装独立消费组 `danmaku-agent-moderator`：
   - 反序列化每条消息，**入口第一层防自激过滤**：跳过 `msg.UserID <= 0 || msg.MsgType != ""`。
   - 送入 `RoomAggregator`，监听 `ctx.Done()` 时停止拉取、刷出残余批次并等待 WorkerPool 在 `10s` 内优雅收尾。
 
 #### Day 16 验收标准
-- [ ] 单测验证：输入 500 条复读弹幕 + 5 条隐晦引流弹幕，折叠后样本数 `<= 10`（Token 压缩率 > 90%）且 5 条疑似引流弹幕完整保留。
-- [ ] 背压单测：模拟慢处理函数阻塞所有 Worker，连续投递 1,000 批任务，`Submit` 在 5ms 内全部返回不死锁，`batches_dropped` 准确计数；退出后 Goroutine 数回到基线零泄漏。
-- [ ] 提交 `git commit`。
+- [x] 单测验证：输入 500 条复读弹幕 + 5 条隐晦引流弹幕，折叠后样本数 `<= 10`（Token 压缩率 > 90%）且 5 条疑似引流弹幕完整保留。
+- [x] 背压单测：模拟慢处理函数阻塞所有 Worker，连续投递 1,000 批任务，`Submit` 在 5ms 内全部返回不死锁，`batches_dropped` 准确计数；退出后 Goroutine 数回到基线零泄漏。
+- [x] 提交 `git commit`。
 
 ---
 
