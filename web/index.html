@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>LiveHouse · 高并发实时直播弹幕室</title>
+  <title>灵幕 LingMu · 高并发实时直播弹幕室</title>
   <style>
     :root {
       --bg: #f4f6f9;
@@ -859,14 +859,148 @@
       box-shadow: 0 0 0 3px rgba(251, 114, 153, 0.14);
     }
     .msg-input:disabled { opacity: 0.5; }
+
+    /* ================= AI 房管配置按钮与弹窗 ================= */
+    .btn-ai {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #eef2ff;
+      color: #4338ca;
+      border: 1px solid #c7d2fe;
+    }
+    .btn-ai:hover { background: #e0e7ff; }
+    .ai-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: #94a3b8;
+    }
+    .ai-dot.on { background: var(--ok); box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.18); }
+    .ai-dot.standby { background: var(--warn); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.42);
+      backdrop-filter: blur(4px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 470px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      box-shadow: 0 20px 50px rgba(15, 23, 42, 0.18);
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      animation: fadeUp 0.16s ease-out;
+    }
+    .modal-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .modal-title { font-size: 15.5px; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+    .modal-close {
+      border: none;
+      background: var(--subtle);
+      color: var(--text-2);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    .modal-close:hover { background: var(--border-soft); color: var(--text); }
+
+    .preset-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .preset-label { font-size: 11.5px; color: var(--muted); }
+    .preset-btn {
+      border: 1px solid var(--border);
+      background: #f8fafc;
+      color: var(--text-2);
+      padding: 3px 9px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .preset-btn:hover { border-color: #6366f1; color: #4f46e5; background: #eef2ff; }
+
+    .form-field { display: flex; flex-direction: column; gap: 4px; }
+    .form-field label { font-size: 12px; font-weight: 600; color: var(--text-2); display: flex; justify-content: space-between; }
+    .form-field input[type="text"],
+    .form-field input[type="password"] {
+      width: 100%;
+      background: var(--subtle);
+      border: 1.5px solid transparent;
+      border-radius: 9px;
+      padding: 8px 11px;
+      font-size: 12.5px;
+      color: var(--text);
+      outline: none;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .form-field input:focus { background: #fff; border-color: #6366f1; }
+
+    .switch-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 11px;
+      border-radius: 10px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      font-size: 12.5px;
+      font-weight: 600;
+    }
+    .switch-row input { width: 16px; height: 16px; accent-color: #4f46e5; cursor: pointer; }
+
+    .agent-stats-bar {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+      background: #f8fafc;
+      border: 1px solid var(--border-soft);
+      border-radius: 10px;
+      padding: 8px 10px;
+      text-align: center;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .agent-stats-bar strong { display: block; font-size: 13.5px; color: var(--text); margin-top: 2px; font-family: ui-monospace, monospace; }
+
+    .agent-msg {
+      font-size: 12px;
+      padding: 7px 10px;
+      border-radius: 8px;
+      display: none;
+      line-height: 1.45;
+      word-break: break-word;
+    }
+    .agent-msg.ok { display: block; background: var(--ok-soft); color: #15803d; border: 1px solid #bbf7d0; }
+    .agent-msg.err { display: block; background: #fff1f2; color: #be123c; border: 1px solid #fecdd3; }
+    .agent-msg.warn { display: block; background: #fffbeb; color: #b45309; border: 1px solid #fde68a; }
+
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 2px; }
   </style>
 </head>
 <body>
   <!-- 顶部清爽白昼导航 -->
   <header class="topbar">
     <div class="brand">
-      <div class="logo">LH</div>
-      <span class="brand-name">LiveHouse</span>
+      <div class="logo">LM</div>
+      <span class="brand-name">灵幕 LingMu</span>
       <span id="nodeBadge" class="node-pill">Node :8080</span>
     </div>
 
@@ -880,6 +1014,7 @@
       <label class="mini-input">房号 <input id="roomId" type="number" value="1001" min="1" /></label>
       <label class="mini-input">UID <input id="userId" type="number" value="101" min="1" /></label>
       <span id="statusChip" class="status-chip"><span class="status-dot"></span><span id="statusText">连接中</span></span>
+      <button id="agentBtn" class="btn btn-ai" title="配置异步 AI 房管大模型（零重启热生效）"><span id="agentDot" class="ai-dot"></span>🤖 AI 房管</button>
       <button id="connectBtn" class="btn btn-accent">重连</button>
       <button id="disconnectBtn" class="btn btn-ghost-danger" disabled>断开</button>
     </div>
@@ -902,6 +1037,7 @@
               <span class="meta-tag">Per-Room 无锁广播</span>
               <span class="meta-tag">Redis Pub/Sub &amp; Lua 限流</span>
               <span class="meta-tag">Kafka + MySQL 幂等落盘</span>
+              <span class="meta-tag" style="background:#eef2ff;color:#4f46e5">🤖 异步 ReAct AI 房管</span>
             </div>
           </div>
         </div>
@@ -1004,6 +1140,63 @@
       </div>
     </aside>
   </main>
+
+  <!-- AI 房管配置弹窗 -->
+  <div id="agentModal" class="modal-backdrop">
+    <div class="modal-card" role="dialog" aria-label="AI 房管配置">
+      <div class="modal-head">
+        <div class="modal-title">🤖 异步 AI 房管配置 <span id="agentStateTag" class="msg-tag ai">检测中</span></div>
+        <button id="agentCloseBtn" class="modal-close" title="关闭">✕</button>
+      </div>
+
+      <div class="preset-row">
+        <span class="preset-label">快速预设：</span>
+        <button class="preset-btn" data-url="https://api.deepseek.com/v1" data-model="deepseek-chat">DeepSeek</button>
+        <button class="preset-btn" data-url="https://dashscope.aliyuncs.com/compatible-mode/v1" data-model="qwen-plus">通义千问</button>
+        <button class="preset-btn" data-url="https://generativelanguage.googleapis.com/v1beta/openai" data-model="gemini-2.5-flash">Gemini</button>
+        <button class="preset-btn" data-url="http://localhost:11434/v1" data-model="qwen2.5:7b" data-clear="1">本地 Ollama</button>
+      </div>
+
+      <div class="switch-row">
+        <span>启用 AI 房管异步语义审核</span>
+        <input id="agentEnabled" type="checkbox" checked />
+      </div>
+
+      <div class="form-field">
+        <label><span>Agent 控制服务地址</span><span style="font-weight:400;color:var(--muted)">默认 :8090</span></label>
+        <input id="agentCtrlUrl" type="text" value="http://localhost:8090" />
+      </div>
+
+      <div class="form-field">
+        <label><span>LLM Base URL（OpenAI 兼容）</span></label>
+        <input id="agentBaseUrl" type="text" placeholder="https://api.deepseek.com/v1" />
+      </div>
+
+      <div class="form-field">
+        <label><span>模型名称（Model）</span></label>
+        <input id="agentModel" type="text" placeholder="deepseek-chat" />
+      </div>
+
+      <div class="form-field">
+        <label><span>API Key</span><span id="agentKeyHint" style="font-weight:400;color:var(--muted)">仅存进程内存，不回传明文</span></label>
+        <input id="agentApiKey" type="password" placeholder="输入新 Key（留空则沿用已保存 Key；Ollama 无需填写）" />
+      </div>
+
+      <div class="agent-stats-bar">
+        <div>已审批次<strong id="agBatches">0</strong></div>
+        <div>规则跳过<strong id="agSkipped">0</strong></div>
+        <div>累计 Token<strong id="agTokens">0</strong></div>
+        <div>活跃房间<strong id="agRooms">0</strong></div>
+      </div>
+
+      <div id="agentMsg" class="agent-msg"></div>
+
+      <div class="modal-actions">
+        <button id="agentTestBtn" class="btn" style="background:var(--subtle);color:var(--text-2)">🔌 测试连通</button>
+        <button id="agentSaveBtn" class="btn btn-accent">💾 保存并热生效</button>
+      </div>
+    </div>
+  </div>
 
   <script>
     const $ = (id) => document.getElementById(id);
@@ -1402,7 +1595,135 @@
       }
     });
 
+    // ================= AI 房管热配置交互 =================
+    const AGENT_URL_KEY = "lingmu_agent_ctrl_url";
+    const savedAgentUrl = localStorage.getItem(AGENT_URL_KEY);
+    if (savedAgentUrl) $("agentCtrlUrl").value = savedAgentUrl;
+
+    function agentApi(path) {
+      const base = ($("agentCtrlUrl").value.trim() || "http://localhost:8090").replace(/\/+$/, "");
+      localStorage.setItem(AGENT_URL_KEY, base);
+      return base + path;
+    }
+
+    function showAgentMsg(type, text) {
+      const box = $("agentMsg");
+      box.className = `agent-msg ${type}`;
+      box.textContent = text;
+    }
+
+    function updateAgentBadge(mode, label) {
+      $("agentDot").className = `ai-dot${mode ? " " + mode : ""}`;
+      $("agentStateTag").textContent = label;
+    }
+
+    function renderAgentData(data) {
+      $("agentEnabled").checked = Boolean(data.enabled);
+      if (data.base_url) $("agentBaseUrl").value = data.base_url;
+      if (data.model) $("agentModel").value = data.model;
+      $("agentKeyHint").textContent = data.has_api_key
+        ? `已配置 ${data.api_key_masked}（留空保持不变）`
+        : "未配置（本地 Ollama 可留空）";
+      const d = data.dispatcher || {};
+      $("agBatches").textContent = d.batches_received ?? 0;
+      $("agSkipped").textContent = d.batches_skipped ?? 0;
+      $("agTokens").textContent = (d.tokens_prompt || 0) + (d.tokens_completion || 0);
+      $("agRooms").textContent = data.active_rooms ?? 0;
+      updateAgentBadge(data.enabled ? "on" : "standby", data.enabled ? "运行中" : "已暂停");
+    }
+
+    async function loadAgentConfig(silent = false) {
+      try {
+        const res = await fetch(agentApi("/api/agent/config"));
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        renderAgentData(data);
+        if (!silent) $("agentMsg").className = "agent-msg";
+      } catch {
+        updateAgentBadge("", "未启动");
+        if (!silent) {
+          showAgentMsg("warn", "未检测到 cmd/agent（默认 :8090）。请先在终端运行 go run ./cmd/agent 后再保存配置。");
+        }
+      }
+    }
+
+    $("agentBtn").addEventListener("click", () => {
+      $("agentApiKey").value = "";
+      $("agentModal").classList.add("open");
+      loadAgentConfig(false);
+    });
+    $("agentCloseBtn").addEventListener("click", () => $("agentModal").classList.remove("open"));
+    $("agentModal").addEventListener("click", (e) => {
+      if (e.target === $("agentModal")) $("agentModal").classList.remove("open");
+    });
+
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        $("agentBaseUrl").value = btn.dataset.url;
+        $("agentModel").value = btn.dataset.model;
+        if (btn.dataset.clear) $("agentApiKey").value = "";
+        showAgentMsg("ok", `已填入 ${btn.textContent} 预设，请补充 API Key（Ollama 可留空）后点击保存。`);
+      });
+    });
+
+    $("agentTestBtn").addEventListener("click", async () => {
+      const btn = $("agentTestBtn");
+      btn.disabled = true;
+      showAgentMsg("warn", "正在探测大模型连通性...");
+      try {
+        const res = await fetch(agentApi("/api/agent/test"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            base_url: $("agentBaseUrl").value.trim(),
+            model: $("agentModel").value.trim(),
+            api_key: $("agentApiKey").value.trim()
+          })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          showAgentMsg("ok", `连接成功（${data.latency_ms} ms），模型回复：${data.reply || "OK"}`);
+        } else {
+          showAgentMsg("err", `连接失败（${data.latency_ms} ms）：${data.error || "未知错误"}`);
+        }
+      } catch (e) {
+        showAgentMsg("err", `无法访问 Agent 服务：${e.message}（请确认已启动 go run ./cmd/agent）`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
+    $("agentSaveBtn").addEventListener("click", async () => {
+      const btn = $("agentSaveBtn");
+      btn.disabled = true;
+      try {
+        const baseUrl = $("agentBaseUrl").value.trim();
+        const clearKey = !$("agentApiKey").value.trim() && (baseUrl.includes("localhost") || baseUrl.includes("127.0.0.1"));
+        const res = await fetch(agentApi("/api/agent/config"), {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            enabled: $("agentEnabled").checked,
+            base_url: baseUrl,
+            model: $("agentModel").value.trim(),
+            api_key: $("agentApiKey").value.trim(),
+            clear_key: clearKey
+          })
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || `HTTP ${res.status}`);
+        $("agentApiKey").value = "";
+        renderAgentData(data);
+        showAgentMsg("ok", data.enabled ? "已保存并热生效！AI 房管已开始异步审核。" : "已保存（AI 房管当前处于暂停状态）。");
+      } catch (e) {
+        showAgentMsg("err", `保存失败：${e.message}`);
+      } finally {
+        btn.disabled = false;
+      }
+    });
+
     connect();
+    loadAgentConfig(true);
   </script>
 </body>
 </html>

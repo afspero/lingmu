@@ -388,3 +388,53 @@ func TestStorm10KCompressionAndFaultResilience(t *testing.T) {
 		t.Fatalf("expected item reduction >= 80%%, got %.2f%%", itemRatio)
 	}
 }
+
+func TestHotReloadLLMConfigAndEngineToggle(t *testing.T) {
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Header.Get("Authorization") != "Bearer sk-1234567890abcd" {
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		w.Header().Set("Content-Type", "application/json")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"role":"assistant","content":"OK"}}],"usage":{"prompt_tokens":5,"completion_tokens":2}}`))
+	}))
+	defer srv.Close()
+
+	client, err := NewOpenAICompatClient(LLMConfig{BaseURL: "https://api.deepseek.com/v1", Model: "deepseek-chat"})
+	if err != nil {
+		t.Fatalf("new client: %v", err)
+	}
+	if err := client.UpdateConfig(srv.URL, "custom-model", "sk-1234567890abcd", false); err != nil {
+		t.Fatalf("update config: %v", err)
+	}
+	view := client.ConfigView()
+	if !view.HasAPIKey || view.APIKeyMasked != "sk-1****abcd" || view.Model != "custom-model" {
+		t.Fatalf("unexpected masked view: %+v", view)
+	}
+	// 空 Key 更新不覆盖原密钥
+	if err := client.UpdateConfig(srv.URL, "custom-model-2", "", false); err != nil {
+		t.Fatalf("update without key: %v", err)
+	}
+	reply, err := client.TestConnection(context.Background(), "", "", "")
+	if err != nil || reply != "OK" {
+		t.Fatalf("TestConnection expected OK, got reply=%q err=%v", reply, err)
+	}
+
+	// Engine 暂停时不调用模型
+	called := false
+	eng := NewReActEngine(&fakeChatModel{
+		steps: []func(context.Context, ChatRequest) (ChatResponse, error){
+			func(context.Context, ChatRequest) (ChatResponse, error) {
+				called = true
+				return ChatResponse{Content: "pass"}, nil
+			},
+		},
+	}, NewToolRegistry(ToolDeps{}), nil, EngineConfig{})
+	eng.SetEnabled(false)
+	if _, err := eng.HandleBatch(context.Background(), ModerationBatch{RoomID: 1001, RawCount: 1}); err != nil {
+		t.Fatalf("disabled engine should return nil, got %v", err)
+	}
+	if called {
+		t.Fatalf("expected LLM not to be called when engine is disabled")
+	}
+}

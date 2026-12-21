@@ -1,4 +1,4 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 736" width="1200" height="736" role="img" aria-label="LiveHouse 直播弹幕室界面展示">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 736" width="1200" height="736" role="img" aria-label="灵幕 LingMu 直播弹幕室界面展示">
   <defs>
     <style>
       text { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif; }
@@ -41,7 +41,7 @@
   <circle cx="40" cy="17" r="5.5" fill="#febc2e" />
   <circle cx="58" cy="17" r="5.5" fill="#28c840" />
   <rect x="380" y="6" width="440" height="22" rx="7" fill="#ffffff" stroke="#e2e8f0" stroke-width="1" />
-  <text x="600" y="21" text-anchor="middle" font-size="11.5" fill="#64748b" class="mono">localhost:8080  ·  LiveHouse 高并发实时直播弹幕室</text>
+  <text x="600" y="21" text-anchor="middle" font-size="11.5" fill="#64748b" class="mono">localhost:8080  ·  灵幕 LingMu 高并发实时直播弹幕室</text>
   <line x1="0" y1="34" x2="1200" y2="34" stroke="#e2e8f0" stroke-width="1" />
 
   <!-- 顶部白昼导航栏 -->
@@ -50,30 +50,34 @@
 
   <!-- Brand -->
   <rect x="20" y="46" width="30" height="30" rx="8" fill="url(#logoGrad)" />
-  <text x="35" y="66" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">LH</text>
-  <text x="60" y="66" font-size="15.5" font-weight="700" fill="#0f172a">LiveHouse</text>
-  <rect x="148" y="51" width="84" height="21" rx="10.5" fill="#eff6ff" stroke="#dbeafe" stroke-width="1" />
-  <text x="190" y="65" text-anchor="middle" font-size="11" font-weight="600" fill="#007aff" class="mono">Node :8080</text>
+  <text x="35" y="66" text-anchor="middle" font-size="13" font-weight="800" fill="#ffffff">LM</text>
+  <text x="58" y="66" font-size="15" font-weight="700" fill="#0f172a">灵幕 LingMu</text>
+  <rect x="156" y="51" width="80" height="21" rx="10.5" fill="#eff6ff" stroke="#dbeafe" stroke-width="1" />
+  <text x="196" y="65" text-anchor="middle" font-size="11" font-weight="600" fill="#007aff" class="mono">Node :8080</text>
 
   <!-- Apple 分段房间切换器 -->
-  <rect x="366" y="45" width="346" height="32" rx="9" fill="#eef1f6" />
-  <rect x="369" y="48" width="118" height="26" rx="7" fill="#ffffff" filter="url(#cardShadow)" />
-  <text x="428" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">🔥 1001 主会场</text>
-  <text x="544" y="65" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">🎮 1002 电竞房</text>
-  <text x="656" y="65" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">🌙 1003 自习室</text>
+  <rect x="304" y="45" width="332" height="32" rx="9" fill="#eef1f6" />
+  <rect x="307" y="48" width="114" height="26" rx="7" fill="#ffffff" filter="url(#cardShadow)" />
+  <text x="364" y="65" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">🔥 1001 主会场</text>
+  <text x="476" y="65" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">🎮 1002 电竞房</text>
+  <text x="584" y="65" text-anchor="middle" font-size="12" font-weight="600" fill="#475569">🌙 1003 自习室</text>
 
-  <!-- 右侧连接控件 -->
-  <rect x="782" y="48" width="86" height="26" rx="7" fill="#f1f5f9" stroke="#e5e7eb" stroke-width="1" />
-  <text x="792" y="65" font-size="11" fill="#64748b">房号</text>
-  <text x="824" y="65" font-size="12" font-weight="700" fill="#0f172a" class="mono">1001</text>
+  <!-- 右侧连接控件 + AI 房管配置按钮 -->
+  <rect x="698" y="48" width="78" height="26" rx="7" fill="#f1f5f9" stroke="#e5e7eb" stroke-width="1" />
+  <text x="707" y="65" font-size="11" fill="#64748b">房号</text>
+  <text x="735" y="65" font-size="12" font-weight="700" fill="#0f172a" class="mono">1001</text>
 
-  <rect x="876" y="48" width="76" height="26" rx="7" fill="#f1f5f9" stroke="#e5e7eb" stroke-width="1" />
-  <text x="886" y="65" font-size="11" fill="#64748b">UID</text>
-  <text x="914" y="65" font-size="12" font-weight="700" fill="#0f172a" class="mono">618</text>
+  <rect x="782" y="48" width="70" height="26" rx="7" fill="#f1f5f9" stroke="#e5e7eb" stroke-width="1" />
+  <text x="791" y="65" font-size="11" fill="#64748b">UID</text>
+  <text x="817" y="65" font-size="12" font-weight="700" fill="#0f172a" class="mono">618</text>
 
-  <rect x="960" y="49" width="96" height="24" rx="12" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1" />
-  <circle cx="974" cy="61" r="3.5" fill="#16a34a" />
-  <text x="1014" y="65" text-anchor="middle" font-size="11.5" font-weight="600" fill="#16a34a">在线 · 1001</text>
+  <rect x="858" y="49" width="90" height="24" rx="12" fill="#f0fdf4" stroke="#bbf7d0" stroke-width="1" />
+  <circle cx="871" cy="61" r="3.5" fill="#16a34a" />
+  <text x="908" y="65" text-anchor="middle" font-size="11" font-weight="600" fill="#16a34a">在线 · 1001</text>
+
+  <rect x="954" y="48" width="102" height="26" rx="8" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" />
+  <circle cx="967" cy="61" r="3.5" fill="#16a34a" />
+  <text x="1012" y="65" text-anchor="middle" font-size="11.5" font-weight="700" fill="#4338ca">🤖 AI 房管</text>
 
   <rect x="1064" y="48" width="54" height="26" rx="7" fill="#007aff" />
   <text x="1091" y="65" text-anchor="middle" font-size="12" font-weight="600" fill="#ffffff">重连</text>
@@ -96,8 +100,10 @@
   <text x="143" y="155" text-anchor="middle" font-size="10.5" fill="#475569">Per-Room 无锁广播</text>
   <rect x="204" y="142" width="136" height="19" rx="9.5" fill="#f1f5f9" />
   <text x="272" y="155" text-anchor="middle" font-size="10.5" fill="#475569">Redis Pub/Sub &amp; Lua</text>
-  <rect x="346" y="142" width="128" height="19" rx="9.5" fill="#f1f5f9" />
-  <text x="410" y="155" text-anchor="middle" font-size="10.5" fill="#475569">Kafka + MySQL 幂等</text>
+  <rect x="346" y="142" width="124" height="19" rx="9.5" fill="#f1f5f9" />
+  <text x="408" y="155" text-anchor="middle" font-size="10.5" fill="#475569">Kafka + MySQL 幂等</text>
+  <rect x="476" y="142" width="128" height="19" rx="9.5" fill="#eef2ff" />
+  <text x="540" y="155" text-anchor="middle" font-size="10.5" font-weight="600" fill="#4f46e5">🤖 异步 ReAct 房管</text>
 
   <rect x="614" y="123" width="76" height="30" rx="9" fill="#f1f5f9" />
   <text x="652" y="142" text-anchor="middle" font-size="11.5" fill="#475569" class="mono">RTT <tspan font-weight="700" fill="#0f172a">3ms</tspan></text>
@@ -127,7 +133,9 @@
 
   <text x="278" y="366" font-size="19" font-weight="700" fill="#4ade80">Per-Room 无锁事件循环，零 Goroutine 泄漏！</text>
   <text x="74" y="458" font-size="19" font-weight="700" fill="#facc15">Go 高并发直播弹幕系统太丝滑了</text>
-  <text x="458" y="498" font-size="19" font-weight="700" fill="#c084fc">Lua 滑动窗口防刷屏 5条/3s</text>
+  <!-- AI 房管全房警示高亮飘屏 -->
+  <rect x="320" y="480" width="434" height="32" rx="16" fill="#6366f1" fill-opacity="0.28" stroke="#818cf8" stroke-opacity="0.9" stroke-width="1.2" />
+  <text x="336" y="502" font-size="17" font-weight="700" fill="#e0e7ff">🤖 AI房管：请勿发送引流广告，违规将临时禁言</text>
 
   <!-- 舞台底部播控条 -->
   <path d="M 20 568 L 792 568 L 792 612 Q 792 628 776 628 L 36 628 Q 20 628 20 612 Z" fill="url(#stageBarGrad)" />
@@ -237,6 +245,16 @@
   <rect x="860" y="500" width="276" height="32" rx="10" fill="#f3f5f8" />
   <circle cx="874" cy="516" r="3.5" fill="#4ade80" />
   <text x="884" y="520" font-size="12.5" fill="#0f172a">Per-Room 无锁广播 + 背压隔离学到了</text>
+
+  <!-- AI 房管全房警示消息 -->
+  <circle cx="838" cy="560" r="14" fill="#6366f1" />
+  <text x="838" y="564" text-anchor="middle" font-size="12">🤖</text>
+  <text x="860" y="555" font-size="11.5" font-weight="700" fill="#4f46e5">灵幕房管</text>
+  <rect x="914" y="544" width="60" height="15" rx="4" fill="#eef2ff" />
+  <text x="944" y="555" text-anchor="middle" font-size="9.5" font-weight="700" fill="#4f46e5">🤖 AI 房管</text>
+  <text x="1162" y="555" text-anchor="end" font-size="10" fill="#94a3b8" class="mono">17:12:53</text>
+  <rect x="860" y="562" width="296" height="34" rx="10" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1" />
+  <text x="872" y="583" font-size="12" font-weight="600" fill="#312e81">请勿发送引流广告，违规将被临时禁言</text>
 
   <!-- 底部输入区 -->
   <line x1="808" y1="612" x2="1180" y2="612" stroke="#eef2f6" stroke-width="1" />

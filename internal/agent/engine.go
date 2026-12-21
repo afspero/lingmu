@@ -6,6 +6,7 @@ import (
 	"errors"
 	"log"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"lingmu/internal/repo"
@@ -31,10 +32,11 @@ type EngineConfig struct {
 
 // ReActEngine 实现纯 Go ReAct Tool-Calling 循环，并满足 Dispatcher 的 BatchHandler 接口
 type ReActEngine struct {
-	model ChatModel
-	tools *ToolRegistry
-	audit AuditWriter
-	cfg   EngineConfig
+	model   ChatModel
+	tools   *ToolRegistry
+	audit   AuditWriter
+	cfg     EngineConfig
+	enabled atomic.Bool
 }
 
 func NewReActEngine(model ChatModel, tools *ToolRegistry, audit AuditWriter, cfg EngineConfig) *ReActEngine {
@@ -47,11 +49,22 @@ func NewReActEngine(model ChatModel, tools *ToolRegistry, audit AuditWriter, cfg
 	if cfg.MaxMutesBatch <= 0 {
 		cfg.MaxMutesBatch = DefaultMaxMutesBatch
 	}
-	return &ReActEngine{model: model, tools: tools, audit: audit, cfg: cfg}
+	e := &ReActEngine{model: model, tools: tools, audit: audit, cfg: cfg}
+	e.enabled.Store(true)
+	return e
 }
+
+// SetEnabled 支持运行期通过管理接口动态开启或暂停 AI 房管审核
+func (e *ReActEngine) SetEnabled(v bool) { e.enabled.Store(v) }
+
+// IsEnabled 返回当前 AI 房管审核开关状态
+func (e *ReActEngine) IsEnabled() bool { return e.enabled.Load() }
 
 // HandleBatch 对单个房间批次执行最多 MaxSteps 步的 ReAct 推理与工具调用，结束统一写入审计日志
 func (e *ReActEngine) HandleBatch(ctx context.Context, batch ModerationBatch) (HandleResult, error) {
+	if !e.IsEnabled() {
+		return HandleResult{}, nil
+	}
 	if e.model == nil {
 		return HandleResult{}, errors.New("react engine chat model is nil")
 	}
