@@ -1,0 +1,686 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>lingmu 异步语义风控房管 Agent 交互架构图（8A ~ 8D）</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --card: #ffffff;
+      --secondary: #f1f5f9;
+      --border: #cbd5e1;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --primary: #4f46e5;
+      --primary-foreground: #ffffff;
+      --chart-1: #2563eb;
+      --chart-2: #dc2626;
+      --chart-3: #d97706;
+      --chart-4: #7c3aed;
+      --chart-5: #0891b2;
+      --chart-6: #16a34a;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #0f172a;
+        --card: #1e293b;
+        --secondary: #334155;
+        --border: #475569;
+        --card-border: #334155;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --primary: #6366f1;
+        --primary-foreground: #ffffff;
+        --chart-1: #60a5fa;
+        --chart-2: #f87171;
+        --chart-3: #fbbf24;
+        --chart-4: #a78bfa;
+        --chart-5: #22d3ee;
+        --chart-6: #4ade80;
+      }
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 26px 20px;
+      background: var(--bg);
+      color: var(--foreground);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+    .container {
+      max-width: 1160px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--card-border);
+      border-radius: 14px;
+      padding: 20px 24px;
+      box-shadow: 0 8px 30px rgba(15, 23, 42, 0.06);
+    }
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+    .title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    .stage-badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--primary) 15%, transparent);
+      color: var(--primary);
+      border: 1px solid color-mix(in srgb, var(--primary) 35%, transparent);
+    }
+    .subtitle {
+      font-size: 12px;
+      color: var(--muted-foreground);
+      margin-top: 4px;
+    }
+    .toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 12px;
+      margin-bottom: 12px;
+      border-bottom: 1px solid var(--card-border);
+      font-size: 12px;
+    }
+    .btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .flow-btn {
+      padding: 6px 11px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--card);
+      color: var(--foreground);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .flow-btn:hover { background: var(--secondary); }
+    .flow-btn.active {
+      background: var(--primary);
+      color: var(--primary-foreground);
+      border-color: var(--primary);
+    }
+    .hint { color: var(--muted-foreground); }
+    .svg-wrap { width: 100%; overflow-x: auto; }
+    svg {
+      width: 100%;
+      min-width: 880px;
+      height: auto;
+      display: block;
+      user-select: none;
+    }
+    .node-group {
+      cursor: pointer;
+      transition: opacity 0.2s ease;
+    }
+    .node-group:hover rect.node-box { stroke-width: 2.3; }
+    .flow-edge { transition: opacity 0.2s ease; }
+    .dimmed { opacity: 0.16; }
+    .edge-active {
+      stroke-dasharray: 6 4;
+      animation: flowDash 0.85s linear infinite;
+    }
+    @keyframes flowDash {
+      to { stroke-dashoffset: -20; }
+    }
+    .node-selected rect.node-box {
+      stroke-width: 2.6;
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--primary) 45%, transparent));
+    }
+    .info-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-top: 12px;
+      margin-top: 10px;
+      border-top: 1px solid var(--card-border);
+      font-size: 13px;
+    }
+    .info-main {
+      flex: 1;
+      min-width: 280px;
+      line-height: 1.55;
+    }
+    .info-title { font-weight: 700; color: var(--foreground); }
+    .info-sep { margin: 0 6px; color: var(--muted-foreground); }
+    .info-desc { color: var(--muted-foreground); }
+    .info-file {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      color: var(--muted-foreground);
+      background: var(--secondary);
+      padding: 4px 10px;
+      border-radius: 6px;
+      white-space: nowrap;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div>
+        <div class="title-row">
+          <h1>lingmu 异步语义风控房管 Agent 工作流架构图</h1>
+          <span class="stage-badge">已完成 8A ~ 8D（快慢双层风控闭环）</span>
+        </div>
+        <div class="subtitle">同步热路径 O(1) 禁言拦截(8A) · Kafka 独立消费组 + 按房折叠压缩 + 有界背压(8B) · 纯 Go ReAct + 5 工具 + 审计(8C) · 前端 AI 房管徽章(8D)</div>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <div class="btn-group">
+        <button data-flow="all" class="flow-btn active">全览双层架构</button>
+        <button data-flow="hot" class="flow-btn">① 热路径禁言拦截 (8A)</button>
+        <button data-flow="storm" class="flow-btn">② 弹幕风暴压缩与背压 (8B)</button>
+        <button data-flow="react" class="flow-btn">③ ReAct 查证与处置闭环 (8C)</button>
+        <button data-flow="warning" class="flow-btn">④ AI 警示全房广播与防自激 (8D)</button>
+        <button data-flow="safety" class="flow-btn">⑤ 熔断、候审与 Fail-Open</button>
+      </div>
+      <span class="hint">点击顶部按钮高亮链路 · 点击任意模块查看源码文件与职责</span>
+    </div>
+
+    <div class="svg-wrap">
+      <svg id="arch-svg" viewBox="0 0 1020 634" role="img" aria-label="lingmu 异步语义风控房管 Agent 架构图">
+        <defs>
+          <marker id="arrow-blue" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-1)" />
+          </marker>
+          <marker id="arrow-red" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-2)" />
+          </marker>
+          <marker id="arrow-amber" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-3)" />
+          </marker>
+          <marker id="arrow-purple" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-4)" />
+          </marker>
+          <marker id="arrow-cyan" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-5)" />
+          </marker>
+          <marker id="arrow-green" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="var(--chart-6)" />
+          </marker>
+        </defs>
+
+        <!-- ==================== 区域 1：顶部热路径边界 ==================== -->
+        <rect x="200" y="24" width="448" height="126" rx="12"
+              fill="color-mix(in srgb, var(--chart-1) 5%, var(--secondary))"
+              stroke="var(--chart-1)" stroke-width="1.3" stroke-dasharray="6 4" />
+        <text x="214" y="42" font-size="11.5" font-weight="600" fill="var(--chart-1)">
+          同步热路径：cmd/server（μs 级，永不阻塞等待 LLM）
+        </text>
+
+        <!-- 节点 1：浏览器直播间 -->
+        <g class="node-group" data-node="browser" data-flows="all hot storm warning safety">
+          <rect class="node-box" x="34" y="50" width="136" height="92" rx="10"
+                fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.7" />
+          <rect x="34" y="50" width="136" height="24" rx="10" fill="color-mix(in srgb, var(--chart-1) 14%, transparent)" />
+          <text x="102" y="66" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--foreground)">观众直播间 (8D)</text>
+          <text x="102" y="88" text-anchor="middle" font-size="11" fill="var(--foreground)">web/index.html</text>
+          <text x="102" y="106" text-anchor="middle" font-size="10.5" fill="var(--chart-4)">🤖 AI 房管徽章与飘屏</text>
+          <text x="102" y="124" text-anchor="middle" font-size="10.5" fill="var(--chart-3)">⚡ system 禁言提示</text>
+        </g>
+
+        <!-- 节点 2：热路径风控链 (8A) -->
+        <g class="node-group" data-node="hot_guard" data-flows="all hot storm safety">
+          <rect class="node-box" x="214" y="50" width="212" height="92" rx="9"
+                fill="var(--card)" stroke="var(--chart-2)" stroke-width="1.7" />
+          <rect x="214" y="50" width="212" height="24" rx="9" fill="color-mix(in srgb, var(--chart-2) 14%, transparent)" />
+          <text x="320" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Client.handleMessage (8A)</text>
+          <text x="320" y="88" text-anchor="middle" font-size="10.5" fill="var(--chart-2)">① O(1) Redis 禁言拦截 (Fail-Open)</text>
+          <text x="320" y="106" text-anchor="middle" font-size="10.5" fill="var(--foreground)">② Lua 限流 → ③ AC 敏感词脱敏</text>
+          <text x="320" y="124" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">④ 强制覆写 MsgType="" 防伪造</text>
+        </g>
+
+        <!-- 节点 3：Room 批量广播 -->
+        <g class="node-group" data-node="ws_room" data-flows="all storm warning">
+          <rect class="node-box" x="458" y="50" width="176" height="92" rx="9"
+                fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.6" />
+          <rect x="458" y="50" width="176" height="24" rx="9" fill="color-mix(in srgb, var(--chart-1) 14%, transparent)" />
+          <text x="546" y="66" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Room 实时广播 &amp; PubSub</text>
+          <text x="546" y="88" text-anchor="middle" font-size="10.5" fill="var(--foreground)">100ms/64条 批量 + Pool</text>
+          <text x="546" y="106" text-anchor="middle" font-size="10.5" fill="var(--chart-4)">订阅接收 AI 房管全房警示</text>
+          <text x="546" y="124" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">AI 警示仅广播 · 不回灌 Kafka</text>
+        </g>
+
+        <!-- 节点 4：Kafka 削峰总枢纽 -->
+        <g class="node-group" data-node="kafka" data-flows="all storm warning">
+          <rect class="node-box" x="682" y="42" width="286" height="100" rx="10"
+                fill="var(--card)" stroke="var(--chart-3)" stroke-width="1.8" />
+          <rect x="682" y="42" width="286" height="25" rx="10" fill="color-mix(in srgb, var(--chart-3) 14%, transparent)" />
+          <text x="825" y="59" text-anchor="middle" font-size="12.5" font-weight="700" fill="var(--foreground)">Kafka 3.9 · Topic: danmaku_events</text>
+          <text x="825" y="83" text-anchor="middle" font-size="11" fill="var(--foreground)">3 分区 · Key=room_id 保同房有序</text>
+          <text x="825" y="103" text-anchor="middle" font-size="10.5" fill="var(--chart-6)">组 1: danmaku-mysql-writer（cmd/consumer 落盘）</text>
+          <text x="825" y="122" text-anchor="middle" font-size="10.5" fill="var(--chart-4)">组 2: danmaku-agent-moderator（cmd/agent 风控）</text>
+        </g>
+
+        <!-- ==================== 区域 2：独立房管进程 cmd/agent (8B + 8C) ==================== -->
+        <rect x="34" y="178" width="934" height="270" rx="12"
+              fill="color-mix(in srgb, var(--primary) 4%, var(--secondary))"
+              stroke="var(--primary)" stroke-width="1.5" stroke-dasharray="6 4" />
+        <text x="50" y="197" font-size="12" font-weight="700" fill="var(--primary)">
+          异步冷路径：独立进程 cmd/agent（8B 抗风暴流水线 + 8C 纯 Go ReAct 引擎 · 宕机或 LLM 超时对主链路零影响）
+        </text>
+
+        <!-- 8B 行：consumer -> aggregator -> dispatcher -> stats -->
+        <g class="node-group" data-node="consumer" data-flows="all storm warning">
+          <rect class="node-box" x="50" y="210" width="194" height="98" rx="9"
+                fill="var(--card)" stroke="var(--chart-3)" stroke-width="1.7" />
+          <rect x="50" y="210" width="194" height="24" rx="9" fill="color-mix(in srgb, var(--chart-3) 14%, transparent)" />
+          <text x="147" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">① Consumer 防自激 (8B)</text>
+          <text x="147" y="248" text-anchor="middle" font-size="10.5" fill="var(--foreground)">franz-go · 新组 AtEnd 起步</text>
+          <text x="147" y="266" text-anchor="middle" font-size="10.5" fill="var(--chart-2)">跳过 UserID&lt;=0 / MsgType!=""</text>
+          <text x="147" y="284" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">250ms 轮询 + 停机 FlushAll</text>
+        </g>
+
+        <g class="node-group" data-node="aggregator" data-flows="all storm">
+          <rect class="node-box" x="282" y="210" width="224" height="98" rx="9"
+                fill="var(--card)" stroke="var(--chart-5)" stroke-width="1.7" />
+          <rect x="282" y="210" width="224" height="24" rx="9" fill="color-mix(in srgb, var(--chart-5) 14%, transparent)" />
+          <text x="394" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">② Per-Room 聚合与压缩 (8B)</text>
+          <text x="394" y="248" text-anchor="middle" font-size="10.5" fill="var(--foreground)">满 50 条或 15s 刷出 · 60s 清空房</text>
+          <text x="394" y="266" text-anchor="middle" font-size="10.5" fill="var(--chart-6)">复读折叠 + 风险加权 (压降 97.2%)</text>
+          <text x="394" y="284" text-anchor="middle" font-size="10.5" fill="var(--chart-5)">纯"666"/表情规则跳过 · 0 LLM</text>
+        </g>
+
+        <g class="node-group" data-node="dispatcher" data-flows="all storm react safety">
+          <rect class="node-box" x="544" y="210" width="210" height="98" rx="9"
+                fill="var(--card)" stroke="var(--chart-4)" stroke-width="1.7" />
+          <rect x="544" y="210" width="210" height="24" rx="9" fill="color-mix(in srgb, var(--chart-4) 14%, transparent)" />
+          <text x="649" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">③ 有界 WorkerPool (8B)</text>
+          <text x="649" y="248" text-anchor="middle" font-size="10.5" fill="var(--foreground)">队容 128 + 8 Worker + 信号量</text>
+          <text x="649" y="266" text-anchor="middle" font-size="10.5" fill="var(--chart-2)">select+default 队满非阻塞丢弃</text>
+          <text x="649" y="284" text-anchor="middle" font-size="10.5" fill="var(--muted-foreground)">Close(10s) 优雅收尾 · 零泄漏</text>
+        </g>
+
+        <g class="node-group" data-node="stats" data-flows="all storm safety">
+          <rect class="node-box" x="786" y="210" width="166" height="98" rx="9"
+                fill="var(--card)" stroke="var(--chart-6)" stroke-width="1.6" />
+          <rect x="786" y="210" width="166" height="24" rx="9" fill="color-mix(in srgb, var(--chart-6) 14%, transparent)" />
+          <text x="869" y="226" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">可观测 &amp; 统计</text>
+          <text x="869" y="248" text-anchor="middle" font-size="10.5" fill="var(--foreground)">:8090 /debug/stats</text>
+          <text x="869" y="266" text-anchor="middle" font-size="10.5" fill="var(--foreground)">/debug/pprof/*</text>
+          <text x="869" y="284" text-anchor="middle" font-size="10.5" fill="var(--chart-6)">压缩比 · 跳过/丢弃 · Token</text>
+        </g>
+
+        <!-- 8C 行：prompt_llm <-> react_engine <-> tools -->
+        <g class="node-group" data-node="prompt_llm" data-flows="all react safety">
+          <rect class="node-box" x="50" y="334" width="218" height="98" rx="9"
+                fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.7" />
+          <rect x="50" y="334" width="218" height="24" rx="9" fill="color-mix(in srgb, var(--chart-1) 14%, transparent)" />
+          <text x="159" y="350" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">④ Prompt &amp; LLM 客户端 (8C)</text>
+          <text x="159" y="372" text-anchor="middle" font-size="10.5" fill="var(--foreground)">&lt;danmaku_batch&gt; 防注入隔离</text>
+          <text x="159" y="390" text-anchor="middle" font-size="10.5" fill="var(--foreground)">OpenAI 兼容协议 (stdlib HTTP)</text>
+          <text x="159" y="408" text-anchor="middle" font-size="10.5" fill="var(--chart-3)">15s 超时 · 429/5xx 指数退避重试</text>
+        </g>
+
+        <g class="node-group" data-node="react_engine" data-flows="all react warning safety">
+          <rect class="node-box" x="308" y="334" width="230" height="98" rx="9"
+                fill="var(--card)" stroke="var(--primary)" stroke-width="1.9" />
+          <rect x="308" y="334" width="230" height="24" rx="9" fill="color-mix(in srgb, var(--primary) 16%, transparent)" />
+          <text x="423" y="350" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">⑤ 纯 Go ReAct 引擎 (8C)</text>
+          <text x="423" y="372" text-anchor="middle" font-size="10.5" fill="var(--foreground)">正常批直接 pass · 0 工具调用</text>
+          <text x="423" y="390" text-anchor="middle" font-size="10.5" fill="var(--chart-2)">20s 总超时 · MaxSteps=3 强熔断</text>
+          <text x="423" y="408" text-anchor="middle" font-size="10.5" fill="var(--chart-4)">单批禁言上限≤3 · 统一写审计</text>
+        </g>
+
+        <g class="node-group" data-node="tools" data-flows="all react warning safety">
+          <rect class="node-box" x="578" y="334" width="374" height="98" rx="9"
+                fill="var(--card)" stroke="var(--chart-6)" stroke-width="1.8" />
+          <rect x="578" y="334" width="374" height="24" rx="9" fill="color-mix(in srgb, var(--chart-6) 14%, transparent)" />
+          <text x="765" y="350" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">⑥ 5 个安全受限工具 ToolRegistry (8C · 单工具 2s 超时)</text>
+          <text x="765" y="372" text-anchor="middle" font-size="10.5" fill="var(--chart-5)">查证：get_room_context (≤30条) · query_user_history (10m/15条)</text>
+          <text x="765" y="391" text-anchor="middle" font-size="10.5" fill="var(--chart-2)">处置：mute_user (60~600s,禁封≤0) · send_room_warning (15s冷却/≤60字)</text>
+          <text x="765" y="410" text-anchor="middle" font-size="10.5" fill="var(--chart-3)">演进：propose_sensitive_word (仅入人工候审池，不改线上 AC)</text>
+        </g>
+
+        <!-- ==================== 区域 3：底部外部模型与存储闭环 ==================== -->
+        <g class="node-group" data-node="llm_api" data-flows="all react safety">
+          <rect class="node-box" x="34" y="486" width="166" height="106" rx="10"
+                fill="var(--card)" stroke="var(--chart-1)" stroke-width="1.7" />
+          <rect x="34" y="486" width="166" height="24" rx="10" fill="color-mix(in srgb, var(--chart-1) 14%, transparent)" />
+          <text x="117" y="502" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">大模型推理服务</text>
+          <text x="117" y="524" text-anchor="middle" font-size="10.5" fill="var(--foreground)">DeepSeek / 通义 / Gemini</text>
+          <text x="117" y="542" text-anchor="middle" font-size="10.5" fill="var(--foreground)">或本地 Ollama</text>
+          <text x="117" y="564" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">AGENT_LLM_API_KEY 注入</text>
+        </g>
+
+        <g class="node-group" data-node="redis_mute" data-flows="all hot react safety">
+          <rect class="node-box" x="220" y="486" width="180" height="106" rx="10"
+                fill="var(--card)" stroke="var(--chart-2)" stroke-width="1.8" />
+          <rect x="220" y="486" width="180" height="24" rx="10" fill="color-mix(in srgb, var(--chart-2) 14%, transparent)" />
+          <text x="310" y="502" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Redis 禁言 &amp; 冷却</text>
+          <text x="310" y="524" text-anchor="middle" font-size="10.5" fill="var(--chart-2)">danmaku:mute:{r}:{u}</text>
+          <text x="310" y="542" text-anchor="middle" font-size="10.5" fill="var(--foreground)">TTL 60~600s 到期自动解封</text>
+          <text x="310" y="564" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">danmaku:agent:cd:room:{r}</text>
+        </g>
+
+        <g class="node-group" data-node="redis_pubsub" data-flows="all react warning">
+          <rect class="node-box" x="420" y="486" width="178" height="106" rx="10"
+                fill="var(--card)" stroke="var(--chart-4)" stroke-width="1.8" />
+          <rect x="420" y="486" width="178" height="24" rx="10" fill="color-mix(in srgb, var(--chart-4) 14%, transparent)" />
+          <text x="509" y="502" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">Redis 热历史 &amp; Pub/Sub</text>
+          <text x="509" y="524" text-anchor="middle" font-size="10.5" fill="var(--chart-5)">danmaku:recent:{r} (查上下文)</text>
+          <text x="509" y="542" text-anchor="middle" font-size="10.5" fill="var(--chart-4)">danmaku:pubsub:room:{r}</text>
+          <text x="509" y="564" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">MsgType="ai" · UserID=-1</text>
+        </g>
+
+        <g class="node-group" data-node="redis_cand" data-flows="all react safety">
+          <rect class="node-box" x="618" y="486" width="160" height="106" rx="10"
+                fill="var(--card)" stroke="var(--chart-3)" stroke-width="1.7" />
+          <rect x="618" y="486" width="160" height="24" rx="10" fill="color-mix(in srgb, var(--chart-3) 14%, transparent)" />
+          <text x="698" y="502" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">敏感词人工候审池</text>
+          <text x="698" y="524" text-anchor="middle" font-size="10" fill="var(--chart-3)">danmaku:sensitive:candidates</text>
+          <text x="698" y="544" text-anchor="middle" font-size="10.5" fill="var(--foreground)">Redis Hash (词 → 理由)</text>
+          <text x="698" y="564" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">绝不自动改线上 AC 自动机</text>
+        </g>
+
+        <g class="node-group" data-node="mysql_db" data-flows="all react safety">
+          <rect class="node-box" x="798" y="486" width="170" height="106" rx="10"
+                fill="var(--card)" stroke="var(--chart-6)" stroke-width="1.8" />
+          <rect x="798" y="486" width="170" height="24" rx="10" fill="color-mix(in srgb, var(--chart-6) 14%, transparent)" />
+          <text x="883" y="502" text-anchor="middle" font-size="12" font-weight="700" fill="var(--foreground)">MySQL 8.4 (8A)</text>
+          <text x="883" y="524" text-anchor="middle" font-size="10.5" fill="var(--chart-5)">读 danmaku_messages</text>
+          <text x="883" y="542" text-anchor="middle" font-size="10.5" fill="var(--chart-6)">写 agent_audit_logs</text>
+          <text x="883" y="564" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">动作/理由/证据/Token/耗时</text>
+        </g>
+
+        <!-- ==================== 连接箭头（零交叉布局） ==================== -->
+
+        <!-- 热路径：browser <-> hot_guard -> ws_room -> kafka -->
+        <g class="flow-edge" data-flows="all hot storm safety">
+          <path d="M 170 80 L 212 80" fill="none" stroke="var(--chart-1)" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+          <text x="191" y="73" text-anchor="middle" font-size="10" fill="var(--muted-foreground)">发弹幕</text>
+        </g>
+        <g class="flow-edge" data-flows="all hot">
+          <path d="M 214 114 L 172 114" fill="none" stroke="var(--chart-2)" stroke-width="1.8" marker-end="url(#arrow-red)" />
+          <text x="193" y="130" text-anchor="middle" font-size="10" fill="var(--chart-2)">禁言提示</text>
+        </g>
+        <g class="flow-edge" data-flows="all storm">
+          <path d="M 426 96 L 456 96" fill="none" stroke="var(--chart-1)" stroke-width="1.8" marker-end="url(#arrow-blue)" />
+        </g>
+        <g class="flow-edge" data-flows="all warning">
+          <path d="M 546 50 L 546 14 L 102 14 L 102 48" fill="none" stroke="var(--chart-4)" stroke-width="1.7" stroke-dasharray="4 3" marker-end="url(#arrow-purple)" />
+          <text x="320" y="10" text-anchor="middle" font-size="10" fill="var(--chart-4)">广播普通弹幕 &amp; 🤖 AI 房管全房警示</text>
+        </g>
+        <g class="flow-edge" data-flows="all storm">
+          <path d="M 634 96 L 680 96" fill="none" stroke="var(--chart-3)" stroke-width="1.8" marker-end="url(#arrow-amber)" />
+          <text x="657" y="88" text-anchor="middle" font-size="10" fill="var(--chart-3)">异步写</text>
+        </g>
+
+        <!-- Kafka -> Consumer (8B 入口) -->
+        <g class="flow-edge" data-flows="all storm warning">
+          <path d="M 825 142 L 825 162 L 147 162 L 147 208" fill="none" stroke="var(--chart-3)" stroke-width="1.9" marker-end="url(#arrow-amber)" />
+          <text x="486" y="158" text-anchor="middle" font-size="10.5" fill="var(--chart-3)">独立消费组 danmaku-agent-moderator 异步拉取（零阻塞主链路）</text>
+        </g>
+
+        <!-- 8B 内部：consumer -> aggregator -> dispatcher -> stats -->
+        <g class="flow-edge" data-flows="all storm">
+          <path d="M 244 259 L 280 259" fill="none" stroke="var(--chart-5)" stroke-width="1.8" marker-end="url(#arrow-cyan)" />
+          <text x="262" y="252" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Add</text>
+        </g>
+        <g class="flow-edge" data-flows="all storm">
+          <path d="M 506 259 L 542 259" fill="none" stroke="var(--chart-4)" stroke-width="1.8" marker-end="url(#arrow-purple)" />
+          <text x="524" y="252" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Submit</text>
+        </g>
+        <g class="flow-edge" data-flows="all storm safety">
+          <path d="M 754 259 L 784 259" fill="none" stroke="var(--chart-6)" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrow-green)" />
+        </g>
+
+        <!-- dispatcher -> react_engine -->
+        <g class="flow-edge" data-flows="all storm react">
+          <path d="M 649 308 L 649 321 L 423 321 L 423 332" fill="none" stroke="var(--primary)" stroke-width="1.9" marker-end="url(#arrow-purple)" />
+          <text x="536" y="317" text-anchor="middle" font-size="10" fill="var(--primary)">Worker 调用 HandleBatch(ctx, batch)</text>
+        </g>
+
+        <!-- react_engine <-> prompt_llm <-> llm_api -->
+        <g class="flow-edge" data-flows="all react safety">
+          <path d="M 308 383 L 270 383" fill="none" stroke="var(--chart-1)" stroke-width="1.8" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" />
+          <text x="289" y="375" text-anchor="middle" font-size="9.5" fill="var(--muted-foreground)">Chat</text>
+        </g>
+        <g class="flow-edge" data-flows="all react safety">
+          <path d="M 117 432 L 117 484" fill="none" stroke="var(--chart-1)" stroke-width="1.8" marker-start="url(#arrow-blue)" marker-end="url(#arrow-blue)" />
+          <text x="125" y="465" text-anchor="start" font-size="10" fill="var(--chart-1)">HTTPS /chat/completions</text>
+        </g>
+
+        <!-- react_engine <-> tools -->
+        <g class="flow-edge" data-flows="all react warning safety">
+          <path d="M 538 383 L 576 383" fill="none" stroke="var(--chart-6)" stroke-width="1.9" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)" />
+          <text x="557" y="374" text-anchor="middle" font-size="9.5" fill="var(--chart-6)">Tools</text>
+        </g>
+
+        <!-- tools -> 底部 4 个存储节点（分流总线 y=462，零交叉） -->
+        <g class="flow-edge" data-flows="all react safety">
+          <path d="M 640 432 L 640 462 L 310 462 L 310 484" fill="none" stroke="var(--chart-2)" stroke-width="1.8" marker-end="url(#arrow-red)" />
+          <text x="450" y="458" text-anchor="middle" font-size="9.5" fill="var(--chart-2)">mute_user / 冷却校验</text>
+        </g>
+        <g class="flow-edge" data-flows="all react warning">
+          <path d="M 700 432 L 700 469 L 509 469 L 509 484" fill="none" stroke="var(--chart-4)" stroke-width="1.8" marker-start="url(#arrow-purple)" marker-end="url(#arrow-purple)" />
+        </g>
+        <g class="flow-edge" data-flows="all react safety">
+          <path d="M 760 432 L 760 462 L 698 462 L 698 484" fill="none" stroke="var(--chart-3)" stroke-width="1.7" marker-end="url(#arrow-amber)" />
+        </g>
+        <g class="flow-edge" data-flows="all react">
+          <path d="M 883 432 L 883 484" fill="none" stroke="var(--chart-6)" stroke-width="1.8" marker-start="url(#arrow-green)" marker-end="url(#arrow-green)" />
+          <text x="891" y="466" text-anchor="start" font-size="9.5" fill="var(--chart-6)">查历史 / 写审计</text>
+        </g>
+
+        <!-- react_engine 审计直写 MySQL (绕下方或经总线) -->
+        <g class="flow-edge" data-flows="all react safety">
+          <path d="M 423 432 L 423 446 L 850 446 L 850 484" fill="none" stroke="var(--chart-6)" stroke-width="1.5" stroke-dasharray="4 3" marker-end="url(#arrow-green)" />
+        </g>
+
+        <!-- 左侧外环：Redis 禁言 -> 主链路热拦截 (8A 闭环，零交叉) -->
+        <g class="flow-edge" data-flows="all hot react safety">
+          <path d="M 310 592 L 310 616 L 14 616 L 14 34 L 320 34 L 320 48" fill="none" stroke="var(--chart-2)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-red)" />
+          <text x="165" y="611" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--chart-2)">◄ 禁言生效闭环：热路径 O(1) GET 拦截（Redis 故障 Fail-Open）</text>
+        </g>
+
+        <!-- 右侧外环：Redis Pub/Sub -> Room 全房 AI 警示 (8C/8D 闭环，零交叉) -->
+        <g class="flow-edge" data-flows="all react warning">
+          <path d="M 509 592 L 509 616 L 1004 616 L 1004 30 L 580 30 L 580 48" fill="none" stroke="var(--chart-4)" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrow-purple)" />
+          <text x="760" y="611" text-anchor="middle" font-size="10.5" font-weight="600" fill="var(--chart-4)">AI 房管全房警示闭环：Pub/Sub → Room 广播（不回灌 Kafka 防自激）►</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="info-bar">
+      <div class="info-main">
+        <span id="info-title" class="info-title">全览双层架构（8A ~ 8D 快慢风控闭环）</span>
+        <span class="info-sep">·</span>
+        <span id="info-desc" class="info-desc">主链路 cmd/server 只做 μs 级同步检查（Redis O(1) 禁言 + Lua 限流 + AC 自动机）；独立进程 cmd/agent 从 Kafka 异步消费、折叠压缩（10K 风暴压降 97.2%）、再由纯 Go ReAct 引擎查历史核验并下发禁言/全房 AI 警示/审计落库。</span>
+      </div>
+      <span id="info-file" class="info-file">cmd/agent · internal/agent/* · internal/guard/mute.go · internal/repo/audit.go</span>
+    </div>
+  </div>
+
+  <script>
+    const flowMeta = {
+      all: {
+        title: "全览双层架构（8A ~ 8D 快慢风控闭环）",
+        desc: "主链路 cmd/server 只做 μs 级同步检查（Redis O(1) 禁言 + Lua 限流 + AC 自动机）；独立进程 cmd/agent 从 Kafka 异步消费、折叠压缩（10K 风暴压降 97.2%）、再由纯 Go ReAct 引擎查历史核验并下发禁言/全房 AI 警示/审计落库。",
+        file: "cmd/agent · internal/agent/* · internal/guard/mute.go · internal/repo/audit.go"
+      },
+      hot: {
+        title: "① 同步热路径 O(1) 禁言拦截与防伪造（积木 8A）",
+        desc: "观众发弹幕先走 Client.handleMessage 查 Redis danmaku:mute:{room}:{user}（500ms 超时）：命中则只给本人单播黄色 system 提示并立刻 return（不广播、不进历史、不发 Kafka）；未命中则强制清空 msg_type 防伪造 AI 房管消息。",
+        file: "internal/ws/client.go · hub.go · message.go · internal/guard/mute.go"
+      },
+      storm: {
+        title: "② 弹幕风暴抗压流水线：攒批 + 折叠 + 预筛 + 有界背压（积木 8B）",
+        desc: "独立消费组 danmaku-agent-moderator 拉取 Kafka 弹幕 → 按房间满 50 条或 15s 攒批 → 复读折叠（200 条 '666'→1 条）+ 高风险优先保留 + 纯水批次 0 LLM 跳过（10,000 条实测样本压降 97.20%）→ 投递容量 128 的有界队列，队满非阻塞丢弃保内存不爆。",
+        file: "internal/agent/consumer.go · aggregator.go · dispatcher.go"
+      },
+      react: {
+        title: "③ 纯 Go ReAct 查证 → 处置 → 审计闭环（积木 8C）",
+        desc: "Worker 调用 ReActEngine：正常批次 0 工具直接 pass；发现疑似谐音辱骂/拆字引流时，先调 query_user_history / get_room_context 交叉核验，确认后调 mute_user（60~600s 写入 Redis 立刻热生效）+ send_room_warning + propose_sensitive_word，最后统一落库 agent_audit_logs。",
+        file: "internal/agent/engine.go · llm.go · tools.go · prompt.go"
+      },
+      warning: {
+        title: "④ AI 房管全房警示广播 & 防自激死循环（8B / 8C / 8D）",
+        desc: "send_room_warning 带 15s 单房冷却与 60 字截断，写入 Redis Pub/Sub（UserID=-1, MsgType='ai'）→ 各节点 Room 实时推给前端显示「🤖 AI 房管」徽章；因不回灌 Kafka 且 Consumer 入口强制过滤 UserID<=0 / MsgType!=''，双保险杜绝 AI 审自己死循环。",
+        file: "internal/agent/tools.go · consumer.go · web/index.html"
+      },
+      safety: {
+        title: "⑤ 多重安全护栏：Prompt Injection 防护、熔断、候审与 Fail-Open",
+        desc: "弹幕包裹在 <danmaku_batch> 隔离不可信指令；工具层禁止禁言 user_id<=0、TTL 硬限 60~600s、单批最多禁言 3 人；新变体词仅入 Redis 候审池绝不自动改 AC 自动机；ReAct 限 3 步/20s 熔断；LLM 挂了或 Redis 故障热路径自动 Fail-Open 放行。",
+        file: "internal/agent/prompt.go · engine.go · tools.go · internal/ws/client.go"
+      }
+    };
+
+    const nodeMeta = {
+      browser: {
+        title: "观众直播间前端（积木 8D）",
+        desc: "纯单文件零构建依赖：识别 msg_type=='ai' 或 user_id==-1 渲染「🤖 AI 房管」靛蓝徽章、专属聊天气泡与高亮飘屏；识别 user_id==0 渲染黄色系统限流/禁言单播提示。",
+        file: "web/index.html"
+      },
+      hot_guard: {
+        title: "主链路热路径风控（积木 8A）",
+        desc: "Hub.Join 注入 MuteChecker；handleMessage 在限流前做 O(1) 禁言检查（Redis 异常 Fail-Open），通过后再走 Lua 限流与 AC 自动机，最后强制覆写 MsgType='' 防客户端伪造。",
+        file: "internal/ws/client.go · hub.go · cmd/server/main.go"
+      },
+      ws_room: {
+        title: "Room 实时广播 & Pub/Sub 订阅",
+        desc: "通过 Redis Pub/Sub 同时接收多节点普通弹幕与 AI 房管全房警示（不回灌 Kafka），经 100ms/64条批量聚合与 sync.Pool 引用计数零分配分发给房内所有观众。",
+        file: "internal/ws/room.go · internal/cache/pubsub.go"
+      },
+      kafka: {
+        title: "Kafka 3.9（双独立消费组隔离）",
+        desc: "Topic danmaku_events 3 分区按 room_id 保序：danmaku-mysql-writer（cmd/consumer）强可靠落盘原始弹幕；danmaku-agent-moderator（cmd/agent）实时语义审核，互不抢消息、互不干扰 Offset。",
+        file: "internal/mq/producer.go · docker-compose.yml"
+      },
+      consumer: {
+        title: "① Kafka 消费入口 + 防自激安检（积木 8B）",
+        desc: "franz-go 独立消费组默认从最新位置（AtEnd）消费实时弹幕；ShouldIgnoreMessage 入口过滤坏 JSON、UserID<=0、MsgType!=''；停机时自动 FlushAll 刷出残余批次。",
+        file: "internal/agent/consumer.go"
+      },
+      aggregator: {
+        title: "② Per-Room 微批聚合、复读折叠与规则预筛（积木 8B）",
+        desc: "按房间满 50 条或 15s 攒批；相同文本折叠计数并保留最多 5 个代表用户；超 40 条按引流风险权重截断保高危样本；纯 '666'/表情批次 0 次 LLM 直接跳过；空房 60s 自动回收防内存泄漏。",
+        file: "internal/agent/aggregator.go"
+      },
+      dispatcher: {
+        title: "③ 有界 WorkerPool + 非阻塞背压调度器（积木 8B）",
+        desc: "固定 8 Worker + 容量 128 有界通道 + 全局并发信号量；Submit 走 select+default 队满直接丢弃保内存与 Kafka 不卡死；Close(10s) 优雅收尾防 Goroutine 泄漏。",
+        file: "internal/agent/dispatcher.go"
+      },
+      stats: {
+        title: "可观测接口（/debug/stats & pprof）",
+        desc: "cmd/agent 默认监听 :8090，实时输出消费过滤统计、压缩前后消息数、规则跳过数、背压丢弃数、成功/失败数、Prompt/Completion Token、活跃房间数与 pprof 剖析入口。",
+        file: "cmd/agent/main.go (startStatsServer)"
+      },
+      prompt_llm: {
+        title: "④ 防注入 Prompt & OpenAI 兼容客户端（积木 8C）",
+        desc: "用 <danmaku_batch> 标签隔离不可信弹幕内容；基于 Go 标准库 net/http 对接 OpenAI Chat Completions 协议（一套代码通吃 DeepSeek/通义/Gemini/Ollama），支持 15s 超时与 429/5xx 指数退避重试。",
+        file: "internal/agent/prompt.go · internal/agent/llm.go"
+      },
+      react_engine: {
+        title: "⑤ 纯 Go ReAct 推理引擎（积木 8C）",
+        desc: "实现 BatchHandler 接口：单次 20s 超时 + 最多 MaxSteps=3 步强制熔断 + 单批最多禁言 3 人上限；将工具输出以 role='tool' 回填上下文，循环结束统一落一条审计日志。",
+        file: "internal/agent/engine.go"
+      },
+      tools: {
+        title: "⑥ 5 个安全受限工具集 ToolRegistry（积木 8C）",
+        desc: "单工具独立 2s 超时，出错转 JSON 返给 LLM 不崩溃：get_room_context、query_user_history、mute_user（禁封<=0 + TTL 钳制）、send_room_warning（15s 冷却 + 60 字截断）、propose_sensitive_word。",
+        file: "internal/agent/tools.go"
+      },
+      llm_api: {
+        title: "大模型推理服务（OpenAI 兼容）",
+        desc: "通过 -llm-base-url / -llm-model 与环境变量 AGENT_LLM_API_KEY 灵活切换 DeepSeek、通义千问、Gemini 或本地 Ollama，密钥绝不硬编码入库。",
+        file: "cmd/agent/main.go"
+      },
+      redis_mute: {
+        title: "Redis 禁言与冷却 Key（8A / 8C）",
+        desc: "danmaku:mute:{room}:{user} 存禁言原因（TTL 60~600s 自动解封），写完瞬间在主节点热路径生效；danmaku:agent:cd:room:{room} 用 SET NX EX 15s 防 AI 房管高频刷屏。",
+        file: "internal/guard/mute.go · internal/agent/tools.go"
+      },
+      redis_pubsub: {
+        title: "Redis 热上下文 & Pub/Sub 通道",
+        desc: "复用既有 danmaku:recent:{room} 供 Agent 读取房间上下文；复用 danmaku:pubsub:room:{room} 将 AI 房管警示毫秒级同步至全服节点广播。",
+        file: "internal/cache/history.go · internal/cache/pubsub.go"
+      },
+      redis_cand: {
+        title: "敏感词人工候审池",
+        desc: "Redis Hash danmaku:sensitive:candidates 记录 Agent 发现的新型谐音/拆字黑话与判定理由，仅供人工审核确认后迭代词库，绝不让 AI 直接修改线上 AC 自动机。",
+        file: "internal/agent/tools.go (RedisCandidateStore)"
+      },
+      mysql_db: {
+        title: "MySQL 8.4 查证与审计持久化（积木 8A）",
+        desc: "DanmakuRepo.RecentByUser 利用 idx_room_created 索引查某用户近 10 分钟发言供 AI 核验；AuditRepo 将每轮推理的动作、理由、证据、步数、Token 与耗时写入 agent_audit_logs。",
+        file: "internal/repo/danmaku.go · internal/repo/audit.go"
+      }
+    };
+
+    const buttons = document.querySelectorAll(".flow-btn");
+    const nodes = document.querySelectorAll(".node-group");
+    const edges = document.querySelectorAll(".flow-edge");
+    const infoTitle = document.getElementById("info-title");
+    const infoDesc = document.getElementById("info-desc");
+    const infoFile = document.getElementById("info-file");
+
+    function setInfo(meta) {
+      infoTitle.textContent = meta.title;
+      infoDesc.textContent = meta.desc;
+      infoFile.textContent = meta.file;
+    }
+
+    function applyFlow(flow) {
+      buttons.forEach(btn => btn.classList.toggle("active", btn.dataset.flow === flow));
+      nodes.forEach(n => {
+        n.classList.remove("node-selected");
+        const flows = n.dataset.flows.split(" ");
+        n.classList.toggle("dimmed", flow !== "all" && !flows.includes(flow));
+      });
+      edges.forEach(e => {
+        const flows = e.dataset.flows.split(" ");
+        const match = flow === "all" || flows.includes(flow);
+        e.classList.toggle("dimmed", !match);
+        const path = e.querySelector("path");
+        if (path) path.classList.toggle("edge-active", flow !== "all" && match);
+      });
+      setInfo(flowMeta[flow]);
+    }
+
+    buttons.forEach(btn => btn.addEventListener("click", () => applyFlow(btn.dataset.flow)));
+    nodes.forEach(n => {
+      n.addEventListener("click", () => {
+        nodes.forEach(x => x.classList.remove("node-selected"));
+        n.classList.add("node-selected");
+        const key = n.dataset.node;
+        if (nodeMeta[key]) setInfo(nodeMeta[key]);
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-# lingmu
+# lingmu（灵幕）
 
-> 基于 Go 的高并发实时直播弹幕后端系统 —— 聚焦长连接并发模型、慢客户端背压隔离、抗广播风暴、中间件削峰落盘与 `pprof` 性能调优。
+> 基于 Go 的**高并发实时直播弹幕与智能风控后端系统** —— 聚焦长连接并发模型、慢客户端背压隔离、抗广播风暴、中间件削峰落盘、`pprof` 性能调优，以及**快慢双层风控（AC 自动机 + 异步纯 Go ReAct 房管 Agent）**。
 
 <p align="left">
   <img src="https://img.shields.io/badge/Go-1.27-00ADD8?style=flat&logo=go" alt="Go" />
@@ -9,18 +9,20 @@
   <img src="https://img.shields.io/badge/Cache%20%26%20PubSub-Redis-DC382D?style=flat&logo=redis&logoColor=white" alt="Redis" />
   <img src="https://img.shields.io/badge/MQ-Kafka-231F20?style=flat&logo=apachekafka&logoColor=white" alt="Kafka" />
   <img src="https://img.shields.io/badge/Storage-MySQL-4479A1?style=flat&logo=mysql&logoColor=white" alt="MySQL" />
+  <img src="https://img.shields.io/badge/AI%20Agent-ReAct%20%2F%20ToolCalling-4F46E5?style=flat" alt="AI Agent" />
 </p>
 
 ---
 
 ## 项目定位
 
-真实大流量直播间弹幕系统的核心难点不在 CRUD，而在于四个高并发工程问题：
+真实大流量直播间弹幕系统的核心难点不在 CRUD，而在于五个高并发与智能风控工程问题：
 
 1. **多房间并发隔离**：如何避免单一大锁拖垮全服，并在空房间时安全回收 Goroutine 与内存？
 2. **慢客户端背压隔离**：单房间混入弱网/卡死客户端时，如何保证绝不阻塞同房间其他正常观众？
 3. **抗广播风暴与 GC 抖动**：热点大房间高频弹幕下，如何降低系统调用频次、堆内存分配与 P99 延迟？
 4. **跨节点扩展与削峰落盘**：如何支撑多实例水平扩容，并在数据库抖动时不阻塞实时广播且保证落库幂等？
+5. **快慢双层智能风控**：如何在零侵入热链路吞吐的前提下，结合同步 AC 自动机与异步大模型 Agent 拦截谐音辱骂、拆字引流，同时防止弹幕风暴烧穿 Token、防误封与防自激死循环？
 
 ---
 
@@ -30,7 +32,7 @@
 
 ![LiveHouse 直播弹幕室界面展示](./docs/ui_preview.svg)
 
-- **大厂直播间沉浸体验**：分段式多房间快速切换、防重叠多轨道弹幕飘屏（支持开关 / 透明度 / 字号调节）、自己弹幕高亮边框、限流顶部磨砂 Toast 提示。
+- **大厂直播间沉浸体验**：分段式多房间快速切换、防重叠多轨道弹幕飘屏（支持开关 / 透明度 / 字号调节）、自己弹幕高亮边框、「🤖 AI 房管」专属靛蓝徽章与全房警示飘屏、限流/禁言顶部磨砂提示。
 - **全链路能力联动**：进房自动调 `GET /api/history` 加载历史弹幕并展示 Redis/MySQL 分割线；实时计算端到端 RTT 延迟与吞吐速率；支持一键「⚡ 连发 10 条（测 Lua 限流）」、切换「🛠️ 帧日志」与直达 `pprof`。
 
 ---
@@ -51,9 +53,14 @@
 > [在线预览 `architecture_diagram.html`](https://htmlpreview.github.io/?https://github.com/afspero/lingmu/blob/main/architecture_diagram.html) · [查看源码](./architecture_diagram.html)（克隆仓库后直接用浏览器双击打开体验最佳）
 >
 > 🎬 **算法教学动画**：[AC 自动机三阶段交互动画 (`ac_automaton_animation.html`)](./ac_automaton_animation.html)（离线双击打开，可视化 Trie 构建、BFS `fail` 指针与 `maxLen` 后缀传播、$O(N)$ 扫描打码）
+>
+> 🤖 **AI 房管 Agent 交互架构图（8A ~ 8D：支持高亮 5 条风控闭环链路 & 点击模块查源码）**：
+> [在线预览 `agent_architecture.html`](https://htmlpreview.github.io/?https://github.com/afspero/lingmu/blob/main/agent_architecture.html) · [查看源码](./agent_architecture.html)
+>
+> 🔥 **真实 `pprof` 火焰图报告**：[在线预览 `flamegraph_report.html`](https://htmlpreview.github.io/?https://github.com/afspero/lingmu/blob/main/flamegraph_report.html) · [查看源码](./flamegraph_report.html)
 
 <details>
-<summary>展开查看完整演进目标架构（含 Day 4C ~ Day 14：Pub/Sub + Kafka + MySQL）</summary>
+<summary>展开查看完整全栈架构（含热路径广播 + 削峰落盘 + 异步 AI 房管 Agent 闭环）</summary>
 
 ```mermaid
 flowchart LR
@@ -61,7 +68,7 @@ flowchart LR
     Gateway --> NodeA["Go 弹幕节点 A (Gin + Hub/Room)"]
     Gateway --> NodeB["Go 弹幕节点 B (Gin + Hub/Room)"]
 
-    NodeA --> Guard["风控层: Redis Lua 限流 + AC 自动机敏感词"]
+    NodeA --> Guard["同步风控: Redis O(1)禁言 + Lua 限流 + AC 自动机"]
     Guard --> Room["Per-Room 事件循环 (背压隔离 + 100ms 批量聚合)"]
 
     NodeA -- "跨节点 Publish" --> RedisPubSub["Redis Pub/Sub"]
@@ -69,8 +76,14 @@ flowchart LR
     NodeA -- "最近 100 条热弹幕" --> RedisList["Redis List"]
 
     NodeA -- "异步削峰写入" --> Kafka["Kafka (danmaku_events)"]
-    Kafka --> Consumer["Consumer 服务 (批量 + 幂等消费)"]
-    Consumer --> MySQL["MySQL (danmaku_messages)"]
+    Kafka -- "消费组: danmaku-mysql-writer" --> Consumer["cmd/consumer (批量幂等落盘)"]
+    Consumer --> MySQL["MySQL (danmaku_messages & agent_audit_logs)"]
+
+    Kafka -- "消费组: danmaku-agent-moderator" --> Agent["cmd/agent (按房折叠压缩 + 有界背压 + ReAct)"]
+    Agent -- "查历史 / 写审计" --> MySQL
+    Agent -- "写 TTL 禁言 / 候审词" --> RedisGuard["Redis (mute / cd / candidates)"]
+    Agent -- "发 AI 房管警示 (MsgType=ai)" --> RedisPubSub
+    RedisGuard -. "O(1) Fail-Open 热拦截" .-> Guard
 ```
 
 </details>
@@ -79,7 +92,7 @@ flowchart LR
 
 ## 核心工程设计
 
-### 全部已实现并量化验证（Day 1 ~ Day 14 全栈封版）
+### 全部已实现并量化验证（Day 1 ~ Day 18 全栈封版）
 - **Hub + Per-Room 无锁事件循环**：每个活跃直播间独立运行 `Room.Run()` 协程管理房内 `clients` 集合，消除跨房间锁竞争；`Hub` 采用 `sync.RWMutex` Double-Check 懒创建房间。
 - **独占读写双协程（`ReadPump` / `WritePump`）**：严格遵守 `gorilla/websocket` 单读单写并发约束，所有下行帧、Ping 心跳、Close 帧统一收口至 `WritePump` 串行发送。
 - **慢客户端非阻塞背压**：每个客户端配独立带缓冲写队列（`256` 帧），广播时通过 `select + default` 非阻塞投递，队列满则原子计数并丢弃溢出普通弹幕，绝不阻塞 `Room.Run()`。
@@ -96,6 +109,10 @@ flowchart LR
   - 服务端统一生成时间有序 **UUID v7 `msg_id`**（防伪造）并由 `franz-go` 异步 `Produce`（`20ms` Linger 微批 + `AllISRAcks` + `Key=room_id` 保同房间分区有序），停机时监听信号优雅 `Flush`；
   - 独立进程 `cmd/consumer` 禁用自动提交 Offset，以动态超时 `PollRecords` 单协程实现「满 100 条或满 500ms」双触发，调用 GORM 批量 `INSERT IGNORE`（`uk_msg_id` 唯一索引幂等去重），落库成功后再手动 `CommitUncommittedOffsets`；MySQL 宕机时扣住 Offset 指数退避重试，恢复后不丢不重。
 - **自研多房间压测与 `pprof` 调优（积木 7）**：`cmd/bench` 支持独立被测节点与并发压测端，自动汇总送达率、分发 QPS、帧压缩比、P50/P95/P99 延迟、服务端内存/GC/协程泄漏与 CPU/Heap `pprof` 采集。
+- **异步语义风控房管 Agent（积木 8A~8D，详见 [AGENT_PLAN.md](./AGENT_PLAN.md)）**：
+  - **热冷隔离**：主链路仅增加 O(1) Redis 禁言查询（Fail-Open）与 `MsgType` 防伪造覆写；独立进程 `cmd/agent` 以消费组 `danmaku-agent-moderator` 异步消费 Kafka，入口过滤 AI/系统消息防自激死循环；
+  - **抗弹幕风暴**：Per-Room 微批聚合（50 条/15s）+ 复读折叠与高风险样本优先保留 + 零成本水弹幕规则预筛（10,000 条实测样本压降 **97.20%**）+ 有界 WorkerPool 非阻塞背压丢弃；
+  - **纯 Go ReAct 闭环**：基于标准库 `net/http` 对接 OpenAI 兼容协议（DeepSeek / 通义 / Gemini / Ollama），提供 5 个安全受限工具（查热上下文、查 MySQL 历史、写 60~600s 临时禁言、带冷却发 AI 全房警示、敏感词仅入人工候审池），配 `MaxSteps=3` 熔断与 `agent_audit_logs` 全链路审计。
 
 ---
 
@@ -126,6 +143,7 @@ flowchart LR
 | **真全链路零丢包稳态（真 Redis 7 + Kafka 3.9）** | **`985,619 msg/s`（98.6 万 QPS）** · 峰值 **`140.2 万 QPS`** | 592.6 万条 **100.00% 送达**，**P99 = `127 ms`**；双节点跨服 Pub/Sub 达 **`106.9 万 QPS`** 且零订阅泄漏 |
 | **Kafka 3.9 异步生产极限（100 万条）** | **`735,048 msg/s`（73.5 万/s）** · 100 万条 **`1.36 秒`**写完 | `franz-go` + `AllISRAcks` + 20ms Linger，0 错误 |
 | **Consumer → MySQL 8.4 幂等落盘极限（100 万条）** | **`54,151 rows/s`（5.41 万行/s）** · 100 万条 **`18.47 秒`**落完 | 3 并发 Consumer 批量 `INSERT IGNORE`（`uk_msg_id` 去重 + 手动 Offset），**`1,000,000/1,000,000` 零丢零重** |
+| **异步 AI 房管弹幕风暴压缩（10,000 条实测）** | 原始 `10,000` 条 → 送审仅 **`40` 批 / `280` 条**（样本压降 **`97.20%`**） | `160` 批纯水规则跳过（0 LLM）；慢 Worker 连灌 `1,000` 批 `<50ms` 非阻塞背压丢弃，退出零 Goroutine 泄漏 |
 
 > 📘 **完整指标拆解（每个指标含义、为何上升/下降、各层瓶颈定性、`pprof` 深度分析与下一步调优方向）**：见 [docs/BENCHMARK_REPORT.md](./docs/BENCHMARK_REPORT.md)
 
@@ -150,8 +168,9 @@ flowchart LR
 
 ### 前置依赖
 - Go `1.22+`（本机验证版本：`Go 1.27.3`）
-- Docker Desktop（一键拉起 Redis）
+- Docker Desktop（一键拉起 Redis 7 + MySQL 8.4 + Kafka 3.9）
 - 可选热重载工具：`air`（`go install github.com/air-verse/air@latest`）
+- 可选 AI 房管联调：任意 OpenAI 兼容 API Key（DeepSeek / 通义千问 / Gemini）或本地 Ollama
 
 ### 启动服务
 
@@ -159,24 +178,31 @@ flowchart LR
 # 1. 一键拉起 Redis 7 + MySQL 8.4 (:3307) + Kafka 3.9 KRaft (:9092)
 docker compose up -d
 
-# 2. 终端 1：启动 WebSocket 接入节点（默认 :8080）
+# 2. 终端 1：启动 WebSocket 接入节点（默认 :8080，默认开启 Redis 禁言/限流/AC 过滤）
 go run ./cmd/server
 
 # 3. 终端 2：启动独立 Kafka 批量落盘消费端
 go run ./cmd/consumer
 
-# 可选：再起一个 :8081 节点验证多实例跨端口实时互通与并发生产
+# 4. 终端 3（可选）：启动独立异步 AI 房管 Agent（支持 DeepSeek / 通义 / Gemini / Ollama）
+# Windows PowerShell:
+#   $env:AGENT_LLM_API_KEY="sk-xxx"; go run ./cmd/agent -llm-base-url https://api.deepseek.com/v1 -llm-model deepseek-chat
+AGENT_LLM_API_KEY=sk-xxx go run ./cmd/agent -llm-base-url https://api.deepseek.com/v1 -llm-model deepseek-chat
+
+# 5. 可选：再起一个 :8081 节点验证多实例跨端口实时互通与并发生产
 go run ./cmd/server -addr :8081
 
-# 4. 独立运行高并发压测（终端 A 启被测节点，终端 B 发压，自动输出 QPS/P99/GC/泄漏指标）
+# 6. 独立运行高并发压测（终端 A 启被测节点，终端 B 发压，自动输出 QPS/P99/GC/泄漏指标）
 go run ./cmd/bench -mode=server -addr=127.0.0.1:18080 -batch-window=100ms -batch-size=64
 go run ./cmd/bench -mode=client -url=ws://127.0.0.1:18080/ws -stats-url=http://127.0.0.1:18080/debug/stats -rooms=3 -clients=200 -senders=10 -interval=2ms -duration=5s
 ```
 
 启动后访问：
-- **弹幕调试台**：`http://localhost:8080`（切换「JSON (Day 2+)」模式，点「连发 10 条」可直接体验 Lua 限流拦截）
+- **弹幕调试台**：`http://localhost:8080`（点「⚡ 连发 10 条」可直接体验 Lua 限流；支持展示「🤖 AI 房管」警示徽章）
 - **热弹幕历史接口**：`http://localhost:8080/api/history?room_id=1001&limit=20`
-- **Goroutine 实时观测**：`http://localhost:8080/debug/pprof/goroutine?debug=1`
+- **主节点 Goroutine 实时观测**：`http://localhost:8080/debug/pprof/goroutine?debug=1`
+- **Agent 运行指标观测**：`http://localhost:8090/debug/stats`（压缩比、跳过/丢弃数、Token 消耗与活跃房间数）
+- **手动体验 O(1) 临时禁言拦截**（无需配置 LLM Key）：`docker exec -it live-house-redis redis-cli SET danmaku:mute:1001:101 "测试禁言" EX 60`
 
 ---
 
@@ -198,7 +224,7 @@ ws://localhost:8080/ws?room_id=1001&user_id=101
 }
 ```
 
-**服务端校验并广播 JSON**（强制覆盖权威 `msg_id`、`room_id`、`user_id` 防伪造，并打服务端时间戳 `created_at`）：
+**服务端校验并广播 JSON**（强制覆盖权威 `msg_id`、`room_id`、`user_id`、`msg_type` 防伪造，并打服务端时间戳 `created_at`）：
 
 ```json
 {
@@ -209,6 +235,20 @@ ws://localhost:8080/ws?room_id=1001&user_id=101
   "color": "#ffffff",
   "sent_at": 1765692000000,
   "created_at": 1765692000012
+}
+```
+
+**AI 房管全房警示 / 系统单播 JSON**（`msg_type` 区分身份：`""` 普通弹幕、`"system"` 限流/禁言单播 `user_id=0`、`"ai"` AI 房管全房警示 `user_id=-1`）：
+
+```json
+{
+  "msg_id": "019b2a15-2c11-7e30-9a1b-4d5e6f7a8b9c",
+  "room_id": 1001,
+  "user_id": -1,
+  "msg_type": "ai",
+  "content": "请勿发送广告引流信息，违规将被临时禁言",
+  "color": "#6366f1",
+  "created_at": 1765692015000
 }
 ```
 
@@ -242,6 +282,11 @@ go test -v -count=3 ./...
 | `TestSensitiveFilterMasksBroadcastHistoryAndKafka` | 敏感词脱敏在实时广播、历史缓存、Kafka 事件三处全链路一致生效 | PASS |
 | `TestRoomBatch*` + `TestFrameRefCount*` + `TestRoomBatchFanoutConcurrentPoolReuse`（6 项） | 单对象直发、批量数组合并、满批提前刷出、池化引用计数与 32 并发复用防踩脏 | PASS |
 | `TestBatchBroadcastMergesBurstEndToEnd` | 15 条突发弹幕端到端合并为 1 个 WebSocket 批量帧下发 | PASS |
+| `TestMuteStore*`（3 项） | Redis 禁言命中、房间隔离、60~600s TTL 钳制与自动解封、防禁言 `user_id<=0`、断连返回 error | PASS |
+| `TestMuteCheckerBlocksMutedUserWithoutPollutionAndFailOpen` | 被禁言用户单播提示且观众/历史/Kafka 零污染；Redis 故障 Fail-Open；伪造 `msg_type="ai"` 强制清空 | PASS |
+| `TestAuditRepoCreateValidationAndInsert` & `TestDanmakuRepoRecentByUserOrderAndClamp` | `agent_audit_logs` 校验/512 字截断/写入与 `RecentByUser` 参数钳制及时间正序返回 | PASS |
+| `TestCompressBatch*` + `TestAggregatorRuleSkip*` + `TestDispatcherBackpressure*` + `TestConsumerAntiSelfExcitation*`（4 项） | 500 条复读高压缩与引流零丢失、纯水规则跳过、空房回收、1,000 批慢 Worker 背压零泄漏、消费端防自激 | PASS |
+| `TestReActEngine*` + `TestToolGuards*` + `TestOpenAICompatClient*` + `TestStorm10K*`（6 项） | Mock LLM 放行/违规全闭环、`MaxSteps=3` 熔断、超时与 503 重试、工具安全守卫、10K 风暴压降 97.2% | PASS |
 
 ---
 
@@ -251,10 +296,12 @@ go test -v -count=3 ./...
 lingmu/
 ├── cmd/
 │   ├── server/
-│   │   ├── main.go                    # 接入节点入口：依赖装配（Redis/Kafka/MySQL/AC/Batch）+ 优雅停机
-│   │   └── main_test.go               # 11 项全链路并发/背压/心跳/缓存/限流/敏感词/批处理/跨节点/MQ/回源测试
+│   │   ├── main.go                    # 接入节点入口：依赖装配（Redis/Mute/Kafka/MySQL/AC/Batch）+ 优雅停机
+│   │   └── main_test.go               # 12 项全链路并发/背压/心跳/缓存/限流/禁言/敏感词/批处理/跨节点/MQ/回源测试
 │   ├── consumer/
 │   │   └── main.go                    # 独立 Kafka 批量落盘消费端入口
+│   ├── agent/
+│   │   └── main.go                    # 独立异步语义风控房管 Agent 入口（/debug/stats + pprof）
 │   └── bench/
 │       └── main.go                    # 高并发多房间压测与 pprof 指标采集工具（client / server 双模式）
 ├── internal/
@@ -273,15 +320,29 @@ lingmu/
 │   │   └── pubsub.go                  # Redis Pub/Sub 跨节点发布与防泄漏订阅
 │   ├── guard/
 │   │   ├── ratelimit.go               # Redis ZSet + Lua 原子滑动窗口限流器
+│   │   ├── mute.go                    # Redis O(1) 房间级临时禁言存储（60~600s 钳制 + Fail-Open）
+│   │   ├── mute_test.go               # 内置 RESP2 内存服务的禁言/过期/断连单测
 │   │   ├── sensitive.go               # 手写 Aho-Corasick 自动机敏感词过滤（0 alloc 快路径 + 原地打码）
 │   │   └── sensitive_test.go          # AC 自动机边界/并发/零分配测试与 1000 词 Benchmark 对比
+│   ├── agent/
+│   │   ├── aggregator.go              # Per-Room 微批聚合、复读折叠、高风险优先保留与规则预筛
+│   │   ├── dispatcher.go              # 有界 WorkerPool、全局信号量、非阻塞背压丢弃与原子指标
+│   │   ├── consumer.go                # franz-go 独立消费组 + 防自激过滤 + 优雅停机刷盘
+│   │   ├── llm.go                     # 标准库 OpenAI 兼容协议客户端（超时 + 429/5xx 指数退避重试）
+│   │   ├── tools.go                   # 5 个风控闭环工具（查历史/禁言/冷却警示/候审词）与安全守卫
+│   │   ├── prompt.go                  # 防 Prompt Injection 系统提示词与结构化批次拼装
+│   │   ├── engine.go                  # 纯 Go ReAct 循环（MaxSteps=3 熔断 + 审计落盘）
+│   │   ├── agent_test.go              # 压缩/规则跳过/空房回收/背压/防自激单测
+│   │   └── engine_test.go             # Mock LLM ReAct 闭环/熔断/重试/10K 风暴压测单测
 │   ├── mq/
 │   │   ├── producer.go                # franz-go 异步微批生产者（按 room_id 分区 + 优雅 Flush）
 │   │   ├── consumer.go                # 单协程双触发批量消费者（手动 Offset + 指数退避 + 优雅停机）
 │   │   └── consumer_test.go           # 4 项批量落库/幂等/宕机重试/停机刷盘单测
 │   └── repo/
 │       ├── mysql.go                   # GORM MySQL 连接池与探活初始化
-│       ├── danmaku.go                 # danmaku_messages 表模型、批量 INSERT IGNORE 与回源查询
+│       ├── danmaku.go                 # danmaku_messages 表模型、批量 INSERT IGNORE、回源与用户历史查证
+│       ├── audit.go                   # agent_audit_logs 审计表模型与写入/查询仓储
+│       ├── audit_test.go              # 审计写入与 RecentByUser 查询单测
 │       └── danmaku_test.go            # 协议与持久化模型转换单测
 ├── docs/
 │   ├── BENCHMARK_REPORT.md            # 全套压测、微基准与 pprof 指标深度解析报告
@@ -289,13 +350,16 @@ lingmu/
 │   ├── macro_architecture.svg         # GitHub 首页直出宏观 5 层架构矢量图
 │   └── architecture_diagram.svg       # GitHub 首页直出微观流程架构矢量图
 ├── web/
-│   └── index.html                     # B站 × Apple 极简白昼风格实时直播弹幕室
+│   └── index.html                     # B站 × Apple 极简白昼风格实时直播弹幕室（含 AI 房管徽章样式）
 ├── ac_automaton_animation.html        # 离线交互式 AC 自动机三阶段原理动画
 ├── macro_architecture.html            # 本地/在线交互式宏观分层架构图
 ├── architecture_diagram.html          # 本地/在线交互式微观流程架构图
+├── agent_architecture.html            # 本地/在线交互式异步 AI 房管 Agent 工作流架构图
+├── flamegraph_report.html             # 本地/在线交互式 CPU + Heap 真实 pprof 火焰图
 ├── docker-compose.yml                 # 一键启动 Redis 7 + MySQL 8.4 + Kafka 3.9 (KRaft)
 ├── .air.toml                          # air 热重载配置
 ├── PROJECT_PLAN.md                    # 14 天架构与压测演进手册
+├── AGENT_PLAN.md                      # Day 15~18 异步语义风控房管 Agent 设计与验收手册
 ├── TASKS.md                           # 每日里程碑清单
 └── DEVLOG.md                          # 踩坑与性能排查日志
 ```
@@ -313,3 +377,4 @@ lingmu/
 - [x] **Day 6~7**：Kafka 3.9 (KRaft) + `franz-go` 异步削峰 + 独立 `cmd/consumer` 批量幂等落盘 MySQL 8.4 + Cache-Aside 回源
 - [x] **Day 8~10**：AC 自动机敏感词过滤（0 alloc 快路径）+ 100ms 批量聚合广播 + `sync.Pool` 引用计数帧复用
 - [x] **Day 11~14**：自研压测工具 `cmd/bench` + `pprof` CPU/Heap 剖析 + 优化前后对比报告封版
+- [x] **Day 15~18**：异步语义风控房管 Agent（O(1) Redis 禁言 + Per-Room 折叠压缩 + 有界背压 + 纯 Go ReAct 引擎 + 5 工具 + 审计表 + 前端 AI 房管样式）
