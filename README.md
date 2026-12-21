@@ -54,10 +54,14 @@
 >
 > 🎬 **算法教学动画**：[AC 自动机三阶段交互动画 (`ac_automaton_animation.html`)](./ac_automaton_animation.html)（离线双击打开，可视化 Trie 构建、BFS `fail` 指针与 `maxLen` 后缀传播、$O(N)$ 扫描打码）
 >
-> 🤖 **AI 房管 Agent 交互架构图（8A ~ 8D：支持高亮 5 条风控闭环链路 & 点击模块查源码）**：
-> [在线预览 `agent_architecture.html`](https://htmlpreview.github.io/?https://github.com/afspero/lingmu/blob/main/agent_architecture.html) · [查看源码](./agent_architecture.html)
->
 > 🔥 **真实 `pprof` 火焰图报告**：[在线预览 `flamegraph_report.html`](https://htmlpreview.github.io/?https://github.com/afspero/lingmu/blob/main/flamegraph_report.html) · [查看源码](./flamegraph_report.html)
+
+### 3. 异步语义风控房管 Agent 架构（Day 15 ~ Day 18：8A ~ 8D 快慢双层闭环）
+
+![lingmu 异步语义风控房管 Agent 工作流架构图](./docs/agent_architecture.svg)
+
+> 🤖 **Agent 交互版（支持点击按钮高亮 5 条风控闭环链路 & 点击任意模块查看源码职责）**：
+> [在线预览 `agent_architecture.html`](https://htmlpreview.github.io/?https://github.com/afspero/lingmu/blob/main/agent_architecture.html) · [查看源码](./agent_architecture.html)
 
 <details>
 <summary>展开查看完整全栈架构（含热路径广播 + 削峰落盘 + 异步 AI 房管 Agent 闭环）</summary>
@@ -348,7 +352,8 @@ lingmu/
 │   ├── BENCHMARK_REPORT.md            # 全套压测、微基准与 pprof 指标深度解析报告
 │   ├── ui_preview.svg                 # GitHub 首页直出白昼直播间界面展示矢量图
 │   ├── macro_architecture.svg         # GitHub 首页直出宏观 5 层架构矢量图
-│   └── architecture_diagram.svg       # GitHub 首页直出微观流程架构矢量图
+│   ├── architecture_diagram.svg       # GitHub 首页直出微观流程架构矢量图
+│   └── agent_architecture.svg         # GitHub 首页直出异步 AI 房管 Agent 工作流矢量图
 ├── web/
 │   └── index.html                     # B站 × Apple 极简白昼风格实时直播弹幕室（含 AI 房管徽章样式）
 ├── ac_automaton_animation.html        # 离线交互式 AC 自动机三阶段原理动画
